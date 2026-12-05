@@ -52,7 +52,6 @@ export function InventoryStockPage() {
   const [alertsOnly, setAlertsOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Create ingredient modal state
   const [showNewModal, setShowNewModal] = useState(false);
   const [newName, setNewName] = useState("");
   const [newSku, setNewSku] = useState("");
@@ -61,12 +60,10 @@ export function InventoryStockPage() {
   const [newThreshold, setNewThreshold] = useState("1000");
   const [selectedPresets, setSelectedPresets] = useState<string[]>(["kg", "Viss (ပိဿာ)"]);
 
-  // UOM modal state
   const [uomTarget, setUomTarget] = useState<BranchStock | null>(null);
   const [uomName, setUomName] = useState("");
   const [uomFactor, setUomFactor] = useState("");
 
-  // Ledger slide-over drawer
   const [ledgerTarget, setLedgerTarget] = useState<BranchStock | null>(null);
 
   const stockQuery = useQuery({
@@ -108,7 +105,7 @@ export function InventoryStockPage() {
       await queryClient.invalidateQueries({ queryKey: ["ingredients"] });
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to create ingredient");
+      setError(err instanceof ApiError ? err.message : "Failed");
     },
   });
 
@@ -129,7 +126,7 @@ export function InventoryStockPage() {
       setUomTarget(updated);
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to add UOM");
+      setError(err instanceof ApiError ? err.message : "Failed");
     },
   });
 
@@ -145,7 +142,7 @@ export function InventoryStockPage() {
       setUomTarget(updated);
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to delete UOM");
+      setError(err instanceof ApiError ? err.message : "Delete failed");
     },
   });
 
@@ -200,9 +197,9 @@ export function InventoryStockPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {error && (
-        <div className="flex items-center justify-between rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
+        <div className="flex items-center justify-between rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
           <span>{error}</span>
           <button type="button" onClick={() => setError(null)} className="p-1">
             <X className="h-4 w-4" />
@@ -210,121 +207,173 @@ export function InventoryStockPage() {
         </div>
       )}
 
-      {/* KPI Summary Strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            Active Ingredients
-          </p>
-          <p className="font-mono-num mt-1 text-2xl font-bold">{summary.totalSkus}</p>
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#161A1E]">
+          <p className="text-[11px] font-medium text-zinc-500">Items</p>
+          <p className="font-mono-num mt-0.5 text-lg font-bold sm:text-xl">{summary.totalSkus}</p>
         </div>
-        <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            Branch Stock Valuation
-          </p>
-          <p className="font-mono-num mt-1 text-2xl font-bold text-[#047857] dark:text-emerald-400">
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#161A1E]">
+          <p className="text-[11px] font-medium text-zinc-500">Value</p>
+          <p className="font-mono-num mt-0.5 text-lg font-bold text-[#047857] sm:text-xl dark:text-emerald-400">
             {formatMMK(summary.totalValuation)}
           </p>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
-          <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
-            Low Stock Alerts
-          </p>
-          <p className="font-mono-num mt-1 text-2xl font-bold text-amber-700 dark:text-amber-200">
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900/60 dark:bg-amber-950/30">
+          <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300">Low</p>
+          <p className="font-mono-num mt-0.5 text-lg font-bold text-amber-700 sm:text-xl dark:text-amber-200">
             {summary.lowCount}
           </p>
         </div>
-        <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 dark:border-rose-900/60 dark:bg-rose-950/30">
-          <p className="text-xs font-medium text-rose-800 dark:text-rose-300">
-            Negative Balances
-          </p>
-          <p className="font-mono-num mt-1 text-2xl font-bold text-rose-700 dark:text-rose-200">
+        <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 dark:border-rose-900/60 dark:bg-rose-950/30">
+          <p className="text-[11px] font-medium text-rose-800 dark:text-rose-300">Negative</p>
+          <p className="font-mono-num mt-0.5 text-lg font-bold text-rose-700 sm:text-xl dark:text-rose-200">
             {summary.negativeCount}
           </p>
         </div>
       </div>
 
-      {/* Controls Bar */}
-      <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E] md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          <div className="relative min-w-[220px] flex-1 max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+      <div className="flex flex-col gap-2.5 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#161A1E] md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:max-w-xs">
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search ingredient or SKU..."
-              className="w-full rounded-lg border border-zinc-300 bg-white py-2 pl-9 pr-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              placeholder="Search..."
+              className="h-9 w-full rounded-lg border border-zinc-300 bg-white pr-3 pl-9 text-xs dark:border-zinc-700 dark:bg-zinc-900"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
             {categories.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setCategoryFilter(cat)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`h-8 shrink-0 rounded-lg px-2.5 text-xs font-semibold whitespace-nowrap transition ${
                   categoryFilter === cat
                     ? "bg-[#047857] text-white"
-                    : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300"
+                    : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                 }`}
               >
                 {cat}
               </button>
             ))}
-          </div>
 
-          <button
-            type="button"
-            onClick={() => setAlertsOnly((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-              alertsOnly
-                ? "border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-                : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
-            }`}
-          >
-            <AlertTriangle className="h-3.5 w-3.5" />
-            Alerts Only
-          </button>
+            <button
+              type="button"
+              onClick={() => setAlertsOnly((v) => !v)}
+              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap transition ${
+                alertsOnly
+                  ? "border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                  : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
+              }`}
+            >
+              <AlertTriangle className="h-3.5 w-3.5" />
+              Alerts
+            </button>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => setShowNewModal(true)}
-          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#047857] px-4 text-xs font-bold text-white shadow-sm hover:bg-emerald-800"
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg bg-[#047857] px-3.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-800"
         >
           <Plus className="h-4 w-4" />
-          New Ingredient
+          New
         </button>
       </div>
 
-      {/* Stock Table */}
-      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#161A1E]">
+      {/* Mobile Cards */}
+      <div className="space-y-2.5 md:hidden">
+        {stockQuery.isLoading ? (
+          <p className="py-6 text-center text-xs text-zinc-500">Loading...</p>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-zinc-300 bg-white py-8 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:bg-[#161A1E]">
+            Empty
+          </div>
+        ) : (
+          filtered.map((s) => (
+            <div
+              key={s.ingredient_id}
+              className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3.5 text-xs dark:border-zinc-800 dark:bg-[#161A1E]"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold">{s.ingredient_name}</p>
+                  <p className="text-[11px] text-zinc-500">
+                    {s.category} · WAC {formatMMK(s.avg_unit_cost)}/{s.base_unit}
+                  </p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p
+                    className={`font-mono-num text-sm font-bold ${
+                      s.is_negative
+                        ? "text-rose-600"
+                        : s.is_low_stock
+                          ? "text-amber-600"
+                          : ""
+                    }`}
+                  >
+                    {formatQty(s.on_hand_qty)} {s.base_unit}
+                  </p>
+                  <p className="font-mono-num text-[11px] text-zinc-500">
+                    {formatMMK(s.stock_value)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+                <button
+                  type="button"
+                  onClick={() => setUomTarget(s)}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-300 px-2.5 text-[11px] font-semibold dark:border-zinc-700"
+                >
+                  <Scale className="h-3 w-3" />
+                  UOMs ({s.uoms.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLedgerTarget(s)}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-300 px-2.5 text-[11px] font-semibold dark:border-zinc-700"
+                >
+                  <History className="h-3 w-3" />
+                  Ledger
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden overflow-hidden rounded-xl border border-zinc-200 bg-white md:block dark:border-zinc-800 dark:bg-[#161A1E]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50/80 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400">
               <tr>
-                <th className="px-4 py-3">Ingredient</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3 text-right">On Hand</th>
-                <th className="px-4 py-3 text-right">Avg Unit Cost (WAC)</th>
-                <th className="px-4 py-3 text-right">Stock Value</th>
-                <th className="px-4 py-3">Market UOMs</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">Item</th>
+                <th className="px-4 py-3">Cat</th>
+                <th className="px-4 py-3 text-right">Stock</th>
+                <th className="px-4 py-3 text-right">WAC</th>
+                <th className="px-4 py-3 text-right">Value</th>
+                <th className="px-4 py-3">UOMs</th>
+                <th className="px-4 py-3 text-right">Ledger</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
               {stockQuery.isLoading ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
-                    Loading branch stock levels...
+                    Loading...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
-                    No matching ingredients found.
+                    Empty
                   </td>
                 </tr>
               ) : (
@@ -334,47 +383,42 @@ export function InventoryStockPage() {
                     className="hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40"
                   >
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-zinc-900 dark:text-zinc-100">
-                        {s.ingredient_name}
-                      </p>
-                      <p className="text-xs text-zinc-500">
-                        {s.sku ? `${s.sku} | ` : ""}Alert &le;{" "}
-                        {formatQty(s.low_stock_threshold)} {s.base_unit}
+                      <p className="font-semibold">{s.ingredient_name}</p>
+                      <p className="text-[11px] text-zinc-500">
+                        Min {formatQty(s.low_stock_threshold)} {s.base_unit}
                       </p>
                     </td>
-                    <td className="px-4 py-3 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                    <td className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-300">
                       {s.category}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="inline-flex flex-col items-end gap-1">
+                      <div className="inline-flex flex-col items-end gap-0.5">
                         <span
                           className={`font-mono-num text-sm font-bold ${
                             s.is_negative
                               ? "text-rose-600 dark:text-rose-400"
                               : s.is_low_stock
                                 ? "text-amber-600 dark:text-amber-400"
-                                : "text-zinc-900 dark:text-zinc-100"
+                                : ""
                           }`}
                         >
                           {formatQty(s.on_hand_qty)} {s.base_unit}
                         </span>
-                        {s.is_negative ? (
-                          <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-200">
-                            NEGATIVE
-                          </span>
-                        ) : s.is_low_stock ? (
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-                            LOW STOCK
-                          </span>
-                        ) : (
-                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-                            HEALTHY
-                          </span>
-                        )}
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                            s.is_negative
+                              ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
+                              : s.is_low_stock
+                                ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                                : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                          }`}
+                        >
+                          {s.is_negative ? "NEG" : s.is_low_stock ? "LOW" : "OK"}
+                        </span>
                       </div>
                     </td>
                     <td className="font-mono-num px-4 py-3 text-right text-xs">
-                      {formatMMK(s.avg_unit_cost)} / {s.base_unit}
+                      {formatMMK(s.avg_unit_cost)}/{s.base_unit}
                     </td>
                     <td className="font-mono-num px-4 py-3 text-right font-semibold">
                       {formatMMK(s.stock_value)}
@@ -396,7 +440,7 @@ export function InventoryStockPage() {
                           className="inline-flex items-center gap-1 rounded-md border border-dashed border-zinc-300 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 hover:border-[#047857] hover:text-[#047857] dark:border-zinc-700 dark:text-zinc-300"
                         >
                           <Scale className="h-3 w-3" />
-                          UOMs
+                          UOM
                         </button>
                       </div>
                     </td>
@@ -404,10 +448,10 @@ export function InventoryStockPage() {
                       <button
                         type="button"
                         onClick={() => setLedgerTarget(s)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
                       >
                         <History className="h-3.5 w-3.5" />
-                        Ledger
+                        Log
                       </button>
                     </td>
                   </tr>
@@ -420,12 +464,12 @@ export function InventoryStockPage() {
 
       {/* New Ingredient Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#161A1E]">
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-800 dark:bg-[#161A1E] sm:rounded-2xl sm:p-5">
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
               <div className="flex items-center gap-2">
-                <Layers className="h-5 w-5 text-[#047857]" />
-                <h3 className="text-base font-bold">New Ingredient & Market UOMs</h3>
+                <Layers className="h-4 w-4 text-[#047857]" />
+                <h3 className="text-sm font-bold">New Ingredient</h3>
               </div>
               <button type="button" onClick={() => setShowNewModal(false)}>
                 <X className="h-5 w-5 text-zinc-400" />
@@ -433,50 +477,50 @@ export function InventoryStockPage() {
             </div>
 
             <form
-              className="mt-4 space-y-3"
+              className="mt-3 space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!newName.trim()) return;
                 createIngredientMutation.mutate();
               }}
             >
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
                   <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                    Ingredient Name *
+                    Name *
                   </label>
                   <input
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                    placeholder="e.g. Pork Belly"
-                    className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    placeholder="Pork Belly"
+                    className="mt-1 h-9 w-full rounded-lg border border-zinc-300 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                    SKU (Optional)
+                    SKU
                   </label>
                   <input
                     value={newSku}
                     onChange={(e) => setNewSku(e.target.value)}
-                    placeholder="ING-MEAT-002"
-                    className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    placeholder="ING-001"
+                    className="mt-1 h-9 w-full rounded-lg border border-zinc-300 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <div>
                   <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                    Category *
+                    Category
                   </label>
                   <input
                     required
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
                     list="ing-cat-suggestions"
-                    className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="mt-1 h-9 w-full rounded-lg border border-zinc-300 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   />
                   <datalist id="ing-cat-suggestions">
                     <option value="Meat" />
@@ -489,21 +533,21 @@ export function InventoryStockPage() {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                    Base Unit *
+                    Unit
                   </label>
                   <select
                     value={newBaseUnit}
                     onChange={(e) => handleBaseUnitChange(e.target.value as BaseUnit)}
-                    className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="mt-1 h-9 w-full rounded-lg border border-zinc-300 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   >
-                    <option value="g">Gram (g)</option>
-                    <option value="ml">Milliliter (ml)</option>
-                    <option value="pcs">Piece (pcs)</option>
+                    <option value="g">g</option>
+                    <option value="ml">ml</option>
+                    <option value="pcs">pcs</option>
                   </select>
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                    Low Stock Alert ({newBaseUnit})
+                    Alert ({newBaseUnit})
                   </label>
                   <input
                     type="number"
@@ -511,16 +555,14 @@ export function InventoryStockPage() {
                     min="0"
                     value={newThreshold}
                     onChange={(e) => setNewThreshold(e.target.value)}
-                    className="font-mono-num mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="font-mono-num mt-1 h-9 w-full rounded-lg border border-zinc-300 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   />
                 </div>
               </div>
 
               <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/50">
-                <p className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                  Preset Market Conversion Units (auto-linked)
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <p className="text-[11px] font-semibold text-zinc-500">Market UOMs</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {UOM_PRESETS[newBaseUnit].map((preset) => {
                     const active = selectedPresets.includes(preset.label);
                     return (
@@ -534,27 +576,28 @@ export function InventoryStockPage() {
                             : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
                         }`}
                       >
-                        {preset.label} = {formatQty(preset.factor)} {newBaseUnit}
+                        {preset.label} = {formatQty(preset.factor)}
+                        {newBaseUnit}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowNewModal(false)}
-                  className="rounded-lg border border-zinc-300 px-4 py-2 text-xs font-semibold dark:border-zinc-700"
+                  className="h-9 rounded-lg border border-zinc-300 px-3.5 text-xs font-semibold dark:border-zinc-700"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createIngredientMutation.isPending}
-                  className="rounded-lg bg-[#047857] px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+                  className="h-9 rounded-lg bg-[#047857] px-4 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
                 >
-                  {createIngredientMutation.isPending ? "Saving..." : "Create Ingredient"}
+                  Create
                 </button>
               </div>
             </form>
@@ -564,25 +607,21 @@ export function InventoryStockPage() {
 
       {/* Manage UOM Modal */}
       {uomTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#161A1E]">
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
+          <div className="w-full max-w-md rounded-t-2xl border border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-800 dark:bg-[#161A1E] sm:rounded-2xl sm:p-5">
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
               <div>
-                <h3 className="text-base font-bold">Market UOMs: {uomTarget.ingredient_name}</h3>
-                <p className="text-xs text-zinc-500">
-                  Base unit: <span className="font-bold">{uomTarget.base_unit}</span>
-                </p>
+                <h3 className="text-sm font-bold">UOM: {uomTarget.ingredient_name}</h3>
+                <p className="text-[11px] text-zinc-500">Base: {uomTarget.base_unit}</p>
               </div>
               <button type="button" onClick={() => setUomTarget(null)}>
                 <X className="h-5 w-5 text-zinc-400" />
               </button>
             </div>
 
-            <div className="mt-4 space-y-2">
+            <div className="mt-3 space-y-1.5">
               {uomTarget.uoms.length === 0 ? (
-                <p className="text-xs text-zinc-500">
-                  No custom market units configured yet.
-                </p>
+                <p className="text-xs text-zinc-400">No UOMs</p>
               ) : (
                 uomTarget.uoms.map((u) => (
                   <div
@@ -612,11 +651,8 @@ export function InventoryStockPage() {
               )}
             </div>
 
-            <div className="mt-4 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-              <p className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                Quick Presets
-              </p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="mt-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+              <div className="flex flex-wrap gap-1.5">
                 {UOM_PRESETS[uomTarget.base_unit].map((p) => (
                   <button
                     key={p.label}
@@ -627,13 +663,13 @@ export function InventoryStockPage() {
                     }}
                     className="rounded border border-zinc-300 px-2 py-1 text-[11px] hover:border-[#047857] dark:border-zinc-700"
                   >
-                    + {p.label} ({formatQty(p.factor)})
+                    + {p.label}
                   </button>
                 ))}
               </div>
 
               <form
-                className="mt-3 grid grid-cols-5 gap-2"
+                className="mt-2.5 grid grid-cols-5 gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!uomName.trim() || Number(uomFactor) <= 0) return;
@@ -644,8 +680,8 @@ export function InventoryStockPage() {
                   required
                   value={uomName}
                   onChange={(e) => setUomName(e.target.value)}
-                  placeholder="Unit name"
-                  className="col-span-3 rounded-lg border border-zinc-300 px-2.5 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                  placeholder="Unit"
+                  className="col-span-3 h-9 rounded-lg border border-zinc-300 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                 />
                 <input
                   required
@@ -654,15 +690,15 @@ export function InventoryStockPage() {
                   min="0.0001"
                   value={uomFactor}
                   onChange={(e) => setUomFactor(e.target.value)}
-                  placeholder={`in ${uomTarget.base_unit}`}
-                  className="font-mono-num col-span-2 rounded-lg border border-zinc-300 px-2.5 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                  placeholder={uomTarget.base_unit}
+                  className="font-mono-num col-span-2 h-9 rounded-lg border border-zinc-300 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                 />
                 <button
                   type="submit"
                   disabled={addUomMutation.isPending}
-                  className="col-span-5 rounded-lg bg-[#047857] py-2 text-xs font-bold text-white hover:bg-emerald-800"
+                  className="col-span-5 h-9 rounded-lg bg-[#047857] text-xs font-bold text-white hover:bg-emerald-800"
                 >
-                  {addUomMutation.isPending ? "Adding..." : "Add Conversion Unit"}
+                  Add
                 </button>
               </form>
             </div>
@@ -670,18 +706,16 @@ export function InventoryStockPage() {
         </div>
       )}
 
-      {/* Movement Ledger Slide-over Drawer */}
+      {/* Movement Ledger Drawer */}
       {ledgerTarget && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/50">
-          <div className="flex h-full w-full max-w-xl flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-[#161A1E]">
-            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
-              <div>
-                <h3 className="text-base font-bold">
-                  Movement Ledger: {ledgerTarget.ingredient_name}
-                </h3>
-                <p className="text-xs text-zinc-500">
-                  Current Stock: {formatQty(ledgerTarget.on_hand_qty)}{" "}
-                  {ledgerTarget.base_unit} | WAC: {formatMMK(ledgerTarget.avg_unit_cost)}
+          <div className="flex h-full w-full max-w-md flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-[#161A1E]">
+            <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3.5 dark:border-zinc-800">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-bold">{ledgerTarget.ingredient_name}</h3>
+                <p className="text-[11px] text-zinc-500">
+                  {formatQty(ledgerTarget.on_hand_qty)} {ledgerTarget.base_unit} ·{" "}
+                  {formatMMK(ledgerTarget.avg_unit_cost)}
                 </p>
               </div>
               <button type="button" onClick={() => setLedgerTarget(null)}>
@@ -689,15 +723,11 @@ export function InventoryStockPage() {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 overflow-y-auto p-3.5">
               {movementsQuery.isLoading ? (
-                <p className="py-8 text-center text-sm text-zinc-500">
-                  Loading audit movements...
-                </p>
+                <p className="py-8 text-center text-xs text-zinc-500">Loading...</p>
               ) : (movementsQuery.data?.length ?? 0) === 0 ? (
-                <p className="py-8 text-center text-sm text-zinc-500">
-                  No stock movements recorded yet for this branch.
-                </p>
+                <p className="py-8 text-center text-xs text-zinc-500">No entries</p>
               ) : (
                 <div className="space-y-2">
                   {movementsQuery.data!.map((m) => {
@@ -707,17 +737,17 @@ export function InventoryStockPage() {
                     return (
                       <div
                         key={m.id}
-                        className="rounded-xl border border-zinc-200 p-3 text-xs dark:border-zinc-800"
+                        className="rounded-xl border border-zinc-200 p-2.5 text-xs dark:border-zinc-800"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-bold dark:bg-zinc-800">
+                          <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-bold dark:bg-zinc-800">
                             {m.movement_type}
                           </span>
-                          <span className="text-zinc-500">
+                          <span className="text-[11px] text-zinc-500">
                             {formatYangonDateTime(m.created_at)}
                           </span>
                         </div>
-                        <div className="mt-2 flex items-baseline justify-between">
+                        <div className="mt-1.5 flex items-baseline justify-between">
                           <span
                             className={`font-mono-num text-sm font-bold ${
                               isPositive
@@ -731,11 +761,11 @@ export function InventoryStockPage() {
                             {formatQty(m.qty_delta)} {m.base_unit ?? ledgerTarget.base_unit}
                           </span>
                           <span className="font-mono-num text-zinc-600 dark:text-zinc-300">
-                            Total Cost: {formatMMK(m.total_cost)}
+                            {formatMMK(m.total_cost)}
                           </span>
                         </div>
                         {m.reason && (
-                          <p className="mt-1 text-zinc-600 dark:text-zinc-400">{m.reason}</p>
+                          <p className="mt-1 text-[11px] text-zinc-500">{m.reason}</p>
                         )}
                       </div>
                     );

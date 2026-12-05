@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Award,
-  Calendar,
   Plus,
   Receipt,
   Trash2,
@@ -35,15 +34,15 @@ const CLASS_BADGES: Record<
     style: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
   },
   HIGH_MARGIN: {
-    label: "High Margin",
+    label: "Margin",
     style: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200",
   },
   HIGH_VOLUME: {
-    label: "High Volume",
+    label: "Volume",
     style: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
   },
   LOW_MARGIN: {
-    label: "Low Margin",
+    label: "Low",
     style: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200",
   },
 };
@@ -62,7 +61,6 @@ export function ExpensesAndPnlPage() {
   const [classFilter, setClassFilter] = useState<string>("ALL");
   const [error, setError] = useState<string | null>(null);
 
-  // Expense form state
   const [categoryId, setCategoryId] = useState("");
   const [expAmount, setExpAmount] = useState("");
   const [expDate, setExpDate] = useState(today);
@@ -134,7 +132,7 @@ export function ExpensesAndPnlPage() {
       await queryClient.invalidateQueries({ queryKey: ["expense-categories"] });
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to create category");
+      setError(err instanceof ApiError ? err.message : "Failed");
     },
   });
 
@@ -157,7 +155,7 @@ export function ExpensesAndPnlPage() {
       await queryClient.invalidateQueries({ queryKey: ["pnl"] });
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to record expense");
+      setError(err instanceof ApiError ? err.message : "Save failed");
     },
   });
 
@@ -169,7 +167,7 @@ export function ExpensesAndPnlPage() {
       await queryClient.invalidateQueries({ queryKey: ["pnl"] });
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to delete expense");
+      setError(err instanceof ApiError ? err.message : "Delete failed");
     },
   });
 
@@ -184,9 +182,9 @@ export function ExpensesAndPnlPage() {
   const netPositive = toAmount(pnl?.net_profit) >= 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {error && (
-        <div className="flex items-center justify-between rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
+        <div className="flex items-center justify-between rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
           <span>{error}</span>
           <button type="button" onClick={() => setError(null)}>
             <X className="h-4 w-4" />
@@ -194,18 +192,11 @@ export function ExpensesAndPnlPage() {
         </div>
       )}
 
-      {/* Header & Filters */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E] lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">
-            Operating Expenses & P&L Statement
-          </h1>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Financial performance aggregated on Asia/Yangon (+06:30) business days
-          </p>
-        </div>
+      {/* Compact Filters */}
+      <div className="flex flex-col gap-2.5 rounded-xl border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-[#161A1E] lg:flex-row lg:items-center lg:justify-between">
+        <h1 className="text-base font-bold tracking-tight sm:text-lg">P&L</h1>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="flex items-center gap-1 rounded-lg bg-zinc-100 p-1 text-xs font-semibold dark:bg-zinc-900">
             <button
               type="button"
@@ -213,9 +204,9 @@ export function ExpensesAndPnlPage() {
                 setStartDate(today);
                 setEndDate(today);
               }}
-              className={`rounded-md px-2.5 py-1 ${
+              className={`flex-1 rounded-md px-2.5 py-1 sm:flex-none ${
                 startDate === today && endDate === today
-                  ? "bg-white shadow-sm dark:bg-zinc-800"
+                  ? "bg-white shadow-xs dark:bg-zinc-800"
                   : "text-zinc-600 dark:text-zinc-400"
               }`}
             >
@@ -227,9 +218,9 @@ export function ExpensesAndPnlPage() {
                 setStartDate(shiftIsoDate(today, -6));
                 setEndDate(today);
               }}
-              className="rounded-md px-2.5 py-1 text-zinc-600 hover:bg-white/60 dark:text-zinc-400 dark:hover:bg-zinc-800"
+              className="flex-1 rounded-md px-2.5 py-1 text-zinc-600 hover:bg-white/60 sm:flex-none dark:text-zinc-400 dark:hover:bg-zinc-800"
             >
-              7 Days
+              7D
             </button>
             <button
               type="button"
@@ -237,41 +228,39 @@ export function ExpensesAndPnlPage() {
                 setStartDate(monthStartIso(today));
                 setEndDate(today);
               }}
-              className={`rounded-md px-2.5 py-1 ${
+              className={`flex-1 rounded-md px-2.5 py-1 sm:flex-none ${
                 startDate === monthStartIso(today) && endDate === today
-                  ? "bg-white shadow-sm dark:bg-zinc-800"
+                  ? "bg-white shadow-xs dark:bg-zinc-800"
                   : "text-zinc-600 dark:text-zinc-400"
               }`}
             >
-              This Month
+              Month
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs">
-            <Calendar className="h-3.5 w-3.5 text-zinc-400" />
+          <div className="grid grid-cols-2 gap-1.5 text-xs sm:flex sm:items-center">
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+              className="h-9 min-w-0 rounded-lg border border-zinc-300 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
             />
-            <span className="text-zinc-400">to</span>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+              className="h-9 min-w-0 rounded-lg border border-zinc-300 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
             />
           </div>
 
           <select
-            aria-label="P&L branch scope"
+            aria-label="Branch scope"
             disabled={Boolean(user.branch_id)}
             value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
-            className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-75 dark:border-zinc-700 dark:bg-zinc-900"
+            className="h-9 rounded-lg border border-zinc-300 bg-white px-2.5 text-xs font-semibold disabled:opacity-75 dark:border-zinc-700 dark:bg-zinc-900"
           >
-            {!user.branch_id && <option value="ALL">All Branches (Consolidated)</option>}
+            {!user.branch_id && <option value="ALL">All Branches</option>}
             {(branchesQuery.data ?? []).map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
@@ -282,60 +271,50 @@ export function ExpensesAndPnlPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
-          <p className="text-xs font-medium text-zinc-500">Net Sales (excl. Tax/SC)</p>
-          <p className="font-mono-num mt-1 text-2xl font-bold">
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#161A1E]">
+          <p className="text-[11px] font-medium text-zinc-500">Net Sales</p>
+          <p className="font-mono-num mt-0.5 text-base font-bold sm:text-xl">
             {formatMMK(pnl?.net_sales)}
           </p>
-          <p className="mt-1 text-[11px] text-zinc-500">
-            {pnl?.paid_bill_count ?? 0} settled bill(s) | Discounts{" "}
-            {formatMMK(pnl?.total_discounts)}
-          </p>
+          <p className="mt-0.5 text-[10px] text-zinc-500">{pnl?.paid_bill_count ?? 0} bills</p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
-          <p className="text-xs font-medium text-zinc-500">Total Food Cost (COGS + Waste)</p>
-          <p className="font-mono-num mt-1 text-2xl font-bold text-amber-700 dark:text-amber-300">
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#161A1E]">
+          <p className="text-[11px] font-medium text-zinc-500">Food Cost</p>
+          <p className="font-mono-num mt-0.5 text-base font-bold text-amber-700 sm:text-xl dark:text-amber-300">
             {formatMMK(pnl?.total_food_cost)}
           </p>
-          <p className="mt-1 text-[11px] text-zinc-500">
-            Food Cost %:{" "}
-            <strong className="font-mono-num">{pnl?.food_cost_pct ?? "0.00"}%</strong> (Wastage{" "}
-            {formatMMK(pnl?.wastage_and_shrinkage)})
-          </p>
+          <p className="mt-0.5 text-[10px] text-zinc-500">{pnl?.food_cost_pct ?? "0.00"}%</p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
-          <p className="text-xs font-medium text-zinc-500">Gross Profit</p>
-          <p className="font-mono-num mt-1 text-2xl font-bold text-[#047857] dark:text-emerald-400">
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#161A1E]">
+          <p className="text-[11px] font-medium text-zinc-500">Gross Profit</p>
+          <p className="font-mono-num mt-0.5 text-base font-bold text-[#047857] sm:text-xl dark:text-emerald-400">
             {formatMMK(pnl?.gross_profit)}
           </p>
-          <p className="mt-1 text-[11px] text-zinc-500">
-            Gross Margin:{" "}
-            <strong className="font-mono-num">{pnl?.gross_margin_pct ?? "0.00"}%</strong>
-          </p>
+          <p className="mt-0.5 text-[10px] text-zinc-500">{pnl?.gross_margin_pct ?? "0.00"}%</p>
         </div>
 
         <div
-          className={`rounded-2xl border p-4 ${
+          className={`rounded-xl border p-3 ${
             netPositive
               ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/30"
               : "border-rose-200 bg-rose-50/70 dark:border-rose-900/60 dark:bg-rose-950/30"
           }`}
         >
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              Net Operating Profit
+            <p className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
+              Net Profit
             </p>
             {netPositive ? (
-              <TrendingUp className="h-4 w-4 text-[#047857]" />
+              <TrendingUp className="h-3.5 w-3.5 text-[#047857]" />
             ) : (
-              <TrendingDown className="h-4 w-4 text-rose-600" />
+              <TrendingDown className="h-3.5 w-3.5 text-rose-600" />
             )}
           </div>
           <p
-            className={`font-mono-num mt-1 text-2xl font-bold ${
+            className={`font-mono-num mt-0.5 text-base font-bold sm:text-xl ${
               netPositive
                 ? "text-[#047857] dark:text-emerald-300"
                 : "text-rose-700 dark:text-rose-300"
@@ -343,83 +322,69 @@ export function ExpensesAndPnlPage() {
           >
             {formatMMK(pnl?.net_profit)}
           </p>
-          <p className="mt-1 text-[11px] text-zinc-600 dark:text-zinc-400">
-            Net Margin:{" "}
-            <strong className="font-mono-num">{pnl?.net_margin_pct ?? "0.00"}%</strong> | OpEx{" "}
-            {formatMMK(pnl?.total_operating_expenses)}
+          <p className="mt-0.5 text-[10px] text-zinc-600 dark:text-zinc-400">
+            {pnl?.net_margin_pct ?? "0.00"}% · OpEx {formatMMK(pnl?.total_operating_expenses)}
           </p>
         </div>
       </div>
 
-      {/* Main Split: P&L Accounting Table + Operating Expense Logger */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Accounting P&L Statement */}
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161A1E] lg:col-span-7">
-          <div className="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
-            <h2 className="text-base font-bold">
-              Profit & Loss Statement ({pnl?.branch_name ?? "All Branches"})
+      {/* Main Split */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E] lg:col-span-7">
+          <div className="flex items-center justify-between gap-2 border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
+            <h2 className="truncate text-sm font-bold">
+              {pnl?.branch_name ?? "All Branches"}
             </h2>
-            <span className="text-xs text-zinc-500">
-              {startDate} to {endDate}
+            <span className="shrink-0 text-[11px] text-zinc-500">
+              {startDate} · {endDate}
             </span>
           </div>
 
           {pnlQuery.isLoading ? (
-            <p className="py-10 text-center text-sm text-zinc-500">Calculating P&L...</p>
+            <p className="py-8 text-center text-xs text-zinc-500">Loading...</p>
           ) : (
-            <div className="mt-3 divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
+            <div className="mt-2.5 divide-y divide-zinc-100 text-xs sm:text-sm dark:divide-zinc-800">
               <div className="flex justify-between py-2">
-                <span>Gross Sales (Menu Subtotal)</span>
-                <span className="font-mono-num font-medium">
-                  {formatMMK(pnl?.gross_sales)}
-                </span>
+                <span>Gross Sales</span>
+                <span className="font-mono-num font-medium">{formatMMK(pnl?.gross_sales)}</span>
               </div>
-              <div className="flex justify-between py-2 text-zinc-600 dark:text-zinc-400">
-                <span>Less: Discounts</span>
-                <span className="font-mono-num">
-                  ({formatMMK(pnl?.total_discounts)})
-                </span>
+              <div className="flex justify-between py-2 text-zinc-500">
+                <span>Discounts</span>
+                <span className="font-mono-num">({formatMMK(pnl?.total_discounts)})</span>
               </div>
-              <div className="flex justify-between bg-zinc-50 px-2 py-2.5 font-bold dark:bg-zinc-900">
-                <span>Net Sales Revenue</span>
+              <div className="flex justify-between bg-zinc-50 px-2 py-2 font-bold dark:bg-zinc-900">
+                <span>Net Sales</span>
                 <span className="font-mono-num">{formatMMK(pnl?.net_sales)}</span>
               </div>
-
-              <div className="flex justify-between py-2 text-zinc-600 dark:text-zinc-400">
-                <span>Less: Recipe COGS (Sold Items)</span>
+              <div className="flex justify-between py-2 text-zinc-500">
+                <span>COGS</span>
                 <span className="font-mono-num">({formatMMK(pnl?.cogs)})</span>
               </div>
-              <div className="flex justify-between py-2 text-zinc-600 dark:text-zinc-400">
-                <span>Less: Wastage & Stocktake Shrinkage</span>
-                <span className="font-mono-num">
-                  ({formatMMK(pnl?.wastage_and_shrinkage)})
-                </span>
+              <div className="flex justify-between py-2 text-zinc-500">
+                <span>Wastage</span>
+                <span className="font-mono-num">({formatMMK(pnl?.wastage_and_shrinkage)})</span>
               </div>
               <div className="flex justify-between py-2 font-semibold">
-                <span>
-                  Total Food Cost ({pnl?.food_cost_pct ?? "0.00"}% of Net Sales)
-                </span>
+                <span>Food Cost ({pnl?.food_cost_pct ?? "0.00"}%)</span>
                 <span className="font-mono-num text-amber-700 dark:text-amber-300">
                   ({formatMMK(pnl?.total_food_cost)})
                 </span>
               </div>
-
-              <div className="flex justify-between bg-zinc-50 px-2 py-2.5 font-bold dark:bg-zinc-900">
+              <div className="flex justify-between bg-zinc-50 px-2 py-2 font-bold dark:bg-zinc-900">
                 <span>Gross Profit ({pnl?.gross_margin_pct ?? "0.00"}%)</span>
                 <span className="font-mono-num text-[#047857] dark:text-emerald-400">
                   {formatMMK(pnl?.gross_profit)}
                 </span>
               </div>
-
               <div className="py-2">
                 <div className="flex justify-between font-semibold">
-                  <span>Less: Operating Expenses</span>
+                  <span>OpEx</span>
                   <span className="font-mono-num">
                     ({formatMMK(pnl?.total_operating_expenses)})
                   </span>
                 </div>
                 {(pnl?.operating_expenses_by_category ?? []).length > 0 && (
-                  <div className="mt-1.5 space-y-1 pl-4 text-xs text-zinc-500">
+                  <div className="mt-1 space-y-0.5 pl-3 text-[11px] text-zinc-500">
                     {pnl!.operating_expenses_by_category.map((cat) => (
                       <div key={cat.category_id} className="flex justify-between">
                         <span>{cat.category_name}</span>
@@ -429,8 +394,7 @@ export function ExpensesAndPnlPage() {
                   </div>
                 )}
               </div>
-
-              <div className="flex justify-between rounded-b-lg bg-emerald-50/70 px-2 py-3 text-base font-bold dark:bg-emerald-950/30">
+              <div className="flex justify-between rounded-b-lg bg-emerald-50/70 px-2 py-2.5 text-sm font-bold sm:text-base dark:bg-emerald-950/30">
                 <span>Net Profit ({pnl?.net_margin_pct ?? "0.00"}%)</span>
                 <span
                   className={`font-mono-num ${
@@ -442,86 +406,70 @@ export function ExpensesAndPnlPage() {
                   {formatMMK(pnl?.net_profit)}
                 </span>
               </div>
-
-              <div className="flex flex-wrap justify-between gap-2 pt-3 text-xs text-zinc-500">
-                <span>
-                  Tax Collected (Excluded from Revenue):{" "}
-                  <strong className="font-mono-num">{formatMMK(pnl?.tax_collected)}</strong>
-                </span>
-                <span>
-                  Service Charge Collected:{" "}
-                  <strong className="font-mono-num">
-                    {formatMMK(pnl?.service_charge_collected)}
-                  </strong>
-                </span>
+              <div className="flex justify-between gap-2 pt-2 text-[11px] text-zinc-500">
+                <span>Tax: {formatMMK(pnl?.tax_collected)}</span>
+                <span>Svc: {formatMMK(pnl?.service_charge_collected)}</span>
               </div>
             </div>
           )}
         </div>
 
-        {/* Record Operating Expense + Recent Entries */}
-        <div className="space-y-5 lg:col-span-5">
+        {/* Operating Expense Form + List */}
+        <div className="space-y-4 lg:col-span-5">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               if (!selectedCategoryId || toAmount(expAmount) <= 0 || !expDesc.trim()) {
-                setError("Category, amount > 0, and description are required.");
+                setError("Category, amount > 0, description required");
                 return;
               }
               createExpenseMutation.mutate();
             }}
-            className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161A1E]"
+            className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]"
           >
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
               <div className="flex items-center gap-2">
-                <Receipt className="h-5 w-5 text-[#047857]" />
-                <h2 className="text-base font-bold">Record Operating Expense</h2>
+                <Receipt className="h-4 w-4 text-[#047857]" />
+                <h2 className="text-sm font-bold">Add Expense</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setShowNewCat((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 px-2.5 py-1 text-[11px] font-semibold dark:border-zinc-700"
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-300 px-2 text-[11px] font-semibold dark:border-zinc-700"
               >
                 <Plus className="h-3 w-3" />
-                Category
+                Cat
               </button>
             </div>
 
             {showNewCat && (
-              <div className="mt-3 flex gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="mt-2.5 flex gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-900">
                 <input
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
-                  placeholder="New category name (e.g. Marketing)"
-                  className="flex-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                  placeholder="Category"
+                  className="h-8 min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950"
                 />
                 <button
                   type="button"
                   onClick={() => {
                     if (newCategoryName.trim()) createCategoryMutation.mutate();
                   }}
-                  className="rounded-lg bg-[#047857] px-3 py-1.5 text-xs font-bold text-white"
+                  className="h-8 rounded-md bg-[#047857] px-3 text-xs font-bold text-white"
                 >
                   Add
                 </button>
               </div>
             )}
 
-            <div className="mt-3 space-y-2.5">
-              <p className="text-[11px] text-zinc-500">
-                Logging for active branch:{" "}
-                <strong className="text-zinc-800 dark:text-zinc-200">
-                  {branchNameMap.get(activeBranchId ?? "") ?? "Current Branch"}
-                </strong>
-              </p>
-
-              <div className="grid grid-cols-2 gap-2.5">
+            <div className="mt-2.5 space-y-2">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs font-semibold">Category *</label>
+                  <label className="text-[11px] font-semibold text-zinc-500">Category</label>
                   <select
                     value={selectedCategoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                    className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -532,7 +480,7 @@ export function ExpensesAndPnlPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold">Amount (MMK) *</label>
+                  <label className="text-[11px] font-semibold text-zinc-500">Amount</label>
                   <input
                     required
                     type="number"
@@ -540,101 +488,89 @@ export function ExpensesAndPnlPage() {
                     min="0.01"
                     value={expAmount}
                     onChange={(e) => setExpAmount(e.target.value)}
-                    placeholder="e.g. 500000"
-                    className="font-mono-num mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                    placeholder="50000"
+                    className="font-mono-num mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs font-semibold">Expense Date *</label>
+                  <label className="text-[11px] font-semibold text-zinc-500">Date</label>
                   <input
                     required
                     type="date"
                     value={expDate}
                     onChange={(e) => setExpDate(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                    className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold">Payment Method</label>
+                  <label className="text-[11px] font-semibold text-zinc-500">Method</label>
                   <select
                     value={expMethod}
                     onChange={(e) =>
                       setExpMethod(e.target.value as ExpensePaymentMethod)
                     }
-                    className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                    className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   >
                     <option value="CASH">Cash</option>
                     <option value="KBZPAY">KBZPay</option>
                     <option value="WAVEPAY">WavePay</option>
-                    <option value="BANK">Bank Transfer</option>
+                    <option value="BANK">Bank</option>
                   </select>
                 </div>
               </div>
 
-              <div>
-                <label className="text-xs font-semibold">Description *</label>
-                <input
-                  required
-                  value={expDesc}
-                  onChange={(e) => setExpDesc(e.target.value)}
-                  placeholder="e.g. Monthly shop rent or generator fuel"
-                  className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                />
-              </div>
+              <input
+                required
+                value={expDesc}
+                onChange={(e) => setExpDesc(e.target.value)}
+                placeholder="Description"
+                className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+              />
 
-              <div>
-                <label className="text-xs font-semibold">Reference No. (Optional)</label>
-                <input
-                  value={expRef}
-                  onChange={(e) => setExpRef(e.target.value)}
-                  placeholder="Voucher / KBZPay ref"
-                  className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                />
-              </div>
+              <input
+                value={expRef}
+                onChange={(e) => setExpRef(e.target.value)}
+                placeholder="Ref (optional)"
+                className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+              />
 
               <button
                 type="submit"
                 disabled={createExpenseMutation.isPending || !activeBranchId}
-                className="w-full rounded-xl bg-[#047857] py-2.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+                className="h-10 w-full rounded-xl bg-[#047857] text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
               >
-                {createExpenseMutation.isPending ? "Saving..." : "Save Operating Expense"}
+                Save Expense
               </button>
             </div>
           </form>
 
-          {/* Expense History in Date Range */}
-          <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
-            <h3 className="text-sm font-bold">
-              Recorded Expenses ({expensesQuery.data?.length ?? 0})
+          <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-zinc-500">
+              Expenses ({expensesQuery.data?.length ?? 0})
             </h3>
-            <div className="mt-2.5 max-h-[260px] space-y-2 overflow-y-auto pr-1">
+            <div className="mt-2 max-h-60 space-y-2 overflow-y-auto pr-1">
               {(expensesQuery.data ?? []).length === 0 ? (
-                <p className="py-6 text-center text-xs text-zinc-500">
-                  No expenses logged for selected branch & dates.
-                </p>
+                <p className="py-5 text-center text-xs text-zinc-400">None</p>
               ) : (
                 expensesQuery.data!.map((e) => (
                   <div
                     key={e.id}
-                    className="flex items-start justify-between gap-2 rounded-xl border border-zinc-200 p-2.5 text-xs dark:border-zinc-800"
+                    className="flex items-start justify-between gap-2 rounded-lg border border-zinc-200 p-2.5 text-xs dark:border-zinc-800"
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold">
-                        {e.category_name} | {e.description}
+                      <p className="truncate font-semibold">
+                        {e.category_name} · {e.description}
                       </p>
                       <p className="text-[11px] text-zinc-500">
-                        {e.expense_date} | {branchNameMap.get(e.branch_id) ?? "Branch"} |{" "}
-                        {e.payment_method}
+                        {e.expense_date} · {branchNameMap.get(e.branch_id) ?? "Branch"}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="font-mono-num font-bold">
-                        {formatMMK(e.amount)}
-                      </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span className="font-mono-num font-bold">{formatMMK(e.amount)}</span>
                       <button
                         type="button"
                         onClick={() => deleteExpenseMutation.mutate(e.id)}
@@ -651,46 +587,72 @@ export function ExpensesAndPnlPage() {
         </div>
       </div>
 
-      {/* Multi-Branch Comparison */}
+      {/* Multi-Branch P&L */}
       {branchFilter === "ALL" && branchRows.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#161A1E]">
-          <div className="border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
-            <h3 className="text-sm font-bold">Multi-Branch P&L Comparison</h3>
+        <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
+          <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-zinc-500">
+            Branches
+          </h3>
+
+          <div className="space-y-2 md:hidden">
+            {branchRows.map((b) => (
+              <div
+                key={b.branch_id ?? b.branch_name}
+                className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800"
+              >
+                <div className="flex items-center justify-between font-bold">
+                  <span>{b.branch_name}</span>
+                  <span
+                    className={`font-mono-num ${
+                      toAmount(b.net_profit) >= 0 ? "text-[#047857]" : "text-rose-600"
+                    }`}
+                  >
+                    {formatMMK(b.net_profit)}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex justify-between text-[11px] text-zinc-500">
+                  <span>Sales {formatMMK(b.net_sales)}</span>
+                  <span>Food {b.food_cost_pct}%</span>
+                  <span>OpEx {formatMMK(b.total_operating_expenses)}</span>
+                </div>
+              </div>
+            ))}
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-zinc-200 bg-zinc-50/70 text-xs font-semibold uppercase text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/40">
+
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800">
                 <tr>
-                  <th className="px-4 py-3">Branch</th>
-                  <th className="px-4 py-3 text-right">Net Sales</th>
-                  <th className="px-4 py-3 text-right">Food Cost</th>
-                  <th className="px-4 py-3 text-right">Food %</th>
-                  <th className="px-4 py-3 text-right">Gross Profit</th>
-                  <th className="px-4 py-3 text-right">OpEx</th>
-                  <th className="px-4 py-3 text-right">Net Profit</th>
+                  <th className="py-2 pr-3">Branch</th>
+                  <th className="py-2 pr-3 text-right">Sales</th>
+                  <th className="py-2 pr-3 text-right">Food</th>
+                  <th className="py-2 pr-3 text-right">%</th>
+                  <th className="py-2 pr-3 text-right">Gross</th>
+                  <th className="py-2 pr-3 text-right">OpEx</th>
+                  <th className="py-2 text-right">Net</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                 {branchRows.map((b) => (
                   <tr key={b.branch_id ?? b.branch_name}>
-                    <td className="px-4 py-3 font-semibold">{b.branch_name}</td>
-                    <td className="font-mono-num px-4 py-3 text-right">
+                    <td className="py-2.5 pr-3 font-semibold">{b.branch_name}</td>
+                    <td className="font-mono-num py-2.5 pr-3 text-right">
                       {formatMMK(b.net_sales)}
                     </td>
-                    <td className="font-mono-num px-4 py-3 text-right text-amber-700 dark:text-amber-300">
+                    <td className="font-mono-num py-2.5 pr-3 text-right text-amber-700 dark:text-amber-300">
                       {formatMMK(b.total_food_cost)}
                     </td>
-                    <td className="font-mono-num px-4 py-3 text-right text-xs">
+                    <td className="font-mono-num py-2.5 pr-3 text-right">
                       {b.food_cost_pct}%
                     </td>
-                    <td className="font-mono-num px-4 py-3 text-right font-medium">
+                    <td className="font-mono-num py-2.5 pr-3 text-right font-medium">
                       {formatMMK(b.gross_profit)}
                     </td>
-                    <td className="font-mono-num px-4 py-3 text-right">
+                    <td className="font-mono-num py-2.5 pr-3 text-right">
                       {formatMMK(b.total_operating_expenses)}
                     </td>
                     <td
-                      className={`font-mono-num px-4 py-3 text-right font-bold ${
+                      className={`font-mono-num py-2.5 text-right font-bold ${
                         toAmount(b.net_profit) >= 0
                           ? "text-[#047857] dark:text-emerald-400"
                           : "text-rose-600 dark:text-rose-400"
@@ -706,64 +668,92 @@ export function ExpensesAndPnlPage() {
         </div>
       )}
 
-      {/* Menu Profitability Engineering Matrix */}
-      <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#161A1E]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
-          <div className="flex items-center gap-2">
-            <Award className="h-5 w-5 text-[#047857]" />
-            <div>
-              <h3 className="text-sm font-bold">Menu Profitability Leaderboard</h3>
-              <p className="text-xs text-zinc-500">
-                Sorted by Gross Profit contribution across settled bills
-              </p>
-            </div>
+      {/* Menu Profitability */}
+      <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Award className="h-4 w-4 text-[#047857]" />
+            <h3 className="text-sm font-bold">Menu Profit</h3>
           </div>
 
-          <div className="flex flex-wrap gap-1">
+          <div className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto">
             {(["ALL", "STAR", "HIGH_MARGIN", "HIGH_VOLUME", "LOW_MARGIN"] as const).map(
               (cls) => (
                 <button
                   key={cls}
                   type="button"
                   onClick={() => setClassFilter(cls)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  className={`h-7 shrink-0 rounded-lg px-2.5 text-[11px] font-semibold ${
                     classFilter === cls
                       ? "bg-[#047857] text-white"
                       : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
                   }`}
                 >
-                  {cls === "ALL" ? "All Items" : CLASS_BADGES[cls].label}
+                  {cls === "ALL" ? "All" : CLASS_BADGES[cls].label}
                 </button>
               ),
             )}
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-zinc-200 bg-zinc-50/70 text-xs font-semibold uppercase text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/40">
+        {/* Mobile Cards */}
+        <div className="space-y-2 md:hidden">
+          {menuProfitQuery.isLoading ? (
+            <p className="py-6 text-center text-xs text-zinc-500">Loading...</p>
+          ) : profitabilityRows.length === 0 ? (
+            <p className="py-6 text-center text-xs text-zinc-400">No sales</p>
+          ) : (
+            profitabilityRows.map((row) => {
+              const badge = CLASS_BADGES[row.classification];
+              return (
+                <div
+                  key={row.menu_item_id}
+                  className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-bold">{row.item_name}</span>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.style}`}>
+                      {badge.label}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-zinc-500">
+                    <span>{row.qty_sold}x · Rev {formatMMK(row.revenue)}</span>
+                    <strong className="font-mono-num text-[#047857]">
+                      {formatMMK(row.gross_profit)} ({row.margin_pct}%)
+                    </strong>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800">
               <tr>
-                <th className="px-4 py-3">Menu Item</th>
-                <th className="px-4 py-3">Class</th>
-                <th className="px-4 py-3 text-right">Qty Sold</th>
-                <th className="px-4 py-3 text-right">Net Revenue</th>
-                <th className="px-4 py-3 text-right">Total COGS</th>
-                <th className="px-4 py-3 text-right">Gross Profit</th>
-                <th className="px-4 py-3 text-right">Food Cost %</th>
-                <th className="px-4 py-3 text-right">Margin %</th>
+                <th className="py-2 pr-3">Item</th>
+                <th className="py-2 pr-3">Class</th>
+                <th className="py-2 pr-3 text-right">Qty</th>
+                <th className="py-2 pr-3 text-right">Rev</th>
+                <th className="py-2 pr-3 text-right">COGS</th>
+                <th className="py-2 pr-3 text-right">Profit</th>
+                <th className="py-2 pr-3 text-right">Cost %</th>
+                <th className="py-2 text-right">Margin</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
               {menuProfitQuery.isLoading ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-zinc-500">
-                    Computing dish profitability...
+                  <td colSpan={8} className="py-6 text-center text-zinc-500">
+                    Loading...
                   </td>
                 </tr>
               ) : profitabilityRows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-zinc-500">
-                    No settled dish sales found in this window.
+                  <td colSpan={8} className="py-6 text-center text-zinc-500">
+                    No sales
                   </td>
                 </tr>
               ) : (
@@ -774,30 +764,28 @@ export function ExpensesAndPnlPage() {
                       key={row.menu_item_id}
                       className="hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40"
                     >
-                      <td className="px-4 py-3 font-semibold">{row.item_name}</td>
-                      <td className="px-4 py-3">
+                      <td className="py-2.5 pr-3 font-semibold">{row.item_name}</td>
+                      <td className="py-2.5 pr-3">
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badge.style}`}
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.style}`}
                         >
                           {badge.label}
                         </span>
                       </td>
-                      <td className="font-mono-num px-4 py-3 text-right">
-                        {row.qty_sold}
-                      </td>
-                      <td className="font-mono-num px-4 py-3 text-right">
+                      <td className="font-mono-num py-2.5 pr-3 text-right">{row.qty_sold}</td>
+                      <td className="font-mono-num py-2.5 pr-3 text-right">
                         {formatMMK(row.revenue)}
                       </td>
-                      <td className="font-mono-num px-4 py-3 text-right text-amber-700 dark:text-amber-300">
+                      <td className="font-mono-num py-2.5 pr-3 text-right text-amber-700 dark:text-amber-300">
                         {formatMMK(row.total_cogs)}
                       </td>
-                      <td className="font-mono-num px-4 py-3 text-right font-bold text-[#047857] dark:text-emerald-400">
+                      <td className="font-mono-num py-2.5 pr-3 text-right font-bold text-[#047857] dark:text-emerald-400">
                         {formatMMK(row.gross_profit)}
                       </td>
-                      <td className="font-mono-num px-4 py-3 text-right text-xs">
+                      <td className="font-mono-num py-2.5 pr-3 text-right">
                         {row.food_cost_pct}%
                       </td>
-                      <td className="font-mono-num px-4 py-3 text-right text-xs font-semibold">
+                      <td className="font-mono-num py-2.5 text-right font-semibold">
                         {row.margin_pct}%
                       </td>
                     </tr>

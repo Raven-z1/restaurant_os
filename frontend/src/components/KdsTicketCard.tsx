@@ -72,37 +72,35 @@ export function KdsTicketCard({
     <article
       className={`flex flex-col overflow-hidden rounded-xl border-2 bg-white shadow-sm transition dark:bg-[#161A1E] ${slaTone.border}`}
     >
-      {/* Ticket Header */}
-      <div className={`flex items-center justify-between gap-2 px-4 py-3 ${slaTone.header}`}>
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-lg font-bold tracking-tight">
+      <div className={`flex items-center justify-between gap-2 px-3.5 py-2.5 ${slaTone.header}`}>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <h3 className="truncate text-base font-bold tracking-tight">
               {ticket.table_names.join(" + ")}
             </h3>
-            <span className="font-mono-num rounded bg-black/20 px-2 py-0.5 text-xs font-bold">
+            <span className="font-mono-num shrink-0 rounded bg-black/20 px-1.5 py-0.5 text-[11px] font-bold">
               {ticket.order_number}
             </span>
           </div>
-          <p className="mt-0.5 text-xs opacity-90">
-            {ticket.waiter_name} at {formatYangonTime(ticket.created_at)}
+          <p className="truncate text-[11px] opacity-90">
+            {ticket.waiter_name} · {formatYangonTime(ticket.created_at)}
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg bg-black/20 px-2.5 py-1.5 font-mono-num text-sm font-bold">
-          <Clock className="h-4 w-4" />
+        <div className="flex shrink-0 items-center gap-1 rounded-lg bg-black/20 px-2 py-1 font-mono-num text-xs font-bold">
+          <Clock className="h-3.5 w-3.5" />
           <span>{elapsedLabel}</span>
         </div>
       </div>
 
       {isVoidFlashing && (
-        <div className="flex items-center gap-2 bg-rose-100 px-3.5 py-2 text-xs font-bold text-rose-900 dark:bg-rose-950/70 dark:text-rose-100">
-          <AlertTriangle className="h-4 w-4 text-rose-600" />
-          <span>ITEM VOIDED - CHECK TICKET</span>
+        <div className="flex items-center gap-1.5 bg-rose-100 px-3 py-1.5 text-[11px] font-bold text-rose-900 dark:bg-rose-950/70 dark:text-rose-100">
+          <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
+          <span>ITEM VOIDED</span>
         </div>
       )}
 
-      {/* Items List */}
-      <div className="flex-1 divide-y divide-zinc-200 px-3.5 py-2 dark:divide-zinc-800">
+      <div className="flex-1 divide-y divide-zinc-200 px-3 py-1.5 dark:divide-zinc-800">
         {ticket.items.map((item) => {
           const isVoided = item.status === "VOIDED";
           const next = getNextKdsStatus(item.status);
@@ -112,25 +110,25 @@ export function KdsTicketCard({
               type="button"
               disabled={isVoided || !next}
               onClick={() => onAdvanceItem(item)}
-              className={`flex w-full items-start justify-between gap-3 py-3 text-left transition ${
+              className={`flex w-full items-start justify-between gap-2 py-2.5 text-left transition ${
                 isVoided
-                  ? "cursor-default bg-rose-50/70 px-2 rounded-lg my-1 dark:bg-rose-950/30"
+                  ? "my-1 cursor-default rounded-lg bg-rose-50/70 px-2 dark:bg-rose-950/30"
                   : next
                     ? "hover:bg-zinc-50 active:scale-[0.99] dark:hover:bg-zinc-900/50"
                     : "cursor-default"
               }`}
             >
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <span
-                    className={`font-mono-num text-base font-bold ${
+                    className={`font-mono-num text-sm font-bold ${
                       isVoided ? "text-rose-600 line-through" : "text-[#047857]"
                     }`}
                   >
                     {item.quantity}x
                   </span>
                   <span
-                    className={`text-sm font-bold leading-snug ${
+                    className={`text-xs font-bold leading-snug sm:text-sm ${
                       isVoided ? "text-rose-700 line-through dark:text-rose-300" : ""
                     }`}
                   >
@@ -139,30 +137,30 @@ export function KdsTicketCard({
                 </div>
 
                 {item.modifiers.length > 0 && (
-                  <p className="mt-0.5 pl-7 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  <p className="mt-0.5 pl-6 text-[11px] text-zinc-600 dark:text-zinc-400">
                     + {item.modifiers.map((m) => m.modifier_name_snapshot).join(", ")}
                   </p>
                 )}
 
                 {item.notes && (
-                  <p className="mt-1 ml-7 inline-block rounded border border-amber-400 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-950 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-100">
-                    Note: {item.notes}
+                  <p className="mt-1 ml-6 inline-block rounded border border-amber-400 bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-950 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-100">
+                    {item.notes}
                   </p>
                 )}
 
                 {isVoided && (
-                  <p className="mt-1 pl-7 text-xs font-bold text-rose-700 dark:text-rose-300">
-                    VOIDED: {item.void_reason || "Cancelled"}
+                  <p className="mt-0.5 pl-6 text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                    VOID: {item.void_reason || "Cancelled"}
                   </p>
                 )}
               </div>
 
-              <div className="flex flex-col items-end gap-1">
+              <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                   {item.station}
                 </span>
                 <span
-                  className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                     item.status === "READY"
                       ? "bg-emerald-600 text-white"
                       : item.status === "PREPARING"
@@ -182,20 +180,19 @@ export function KdsTicketCard({
         })}
       </div>
 
-      {/* Bump Action */}
-      <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
+      <div className="border-t border-zinc-200 p-2.5 dark:border-zinc-800">
         <button
           type="button"
           disabled={isBumping || activeItems.length === 0}
           onClick={() => onBumpOrder(ticket.order_id)}
-          className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg text-xs font-bold uppercase tracking-wide transition active:scale-[0.98] disabled:opacity-40 ${
+          className={`flex h-10 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-bold uppercase tracking-wide transition active:scale-[0.98] disabled:opacity-40 ${
             allReady
               ? "bg-[#047857] text-white hover:bg-[#065F46]"
               : "bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900"
           }`}
         >
           <CheckCheck className="h-4 w-4" />
-          {isBumping ? "Bumping..." : "BUMP ALL READY"}
+          {isBumping ? "Bumping..." : "Bump"}
         </button>
       </div>
     </article>

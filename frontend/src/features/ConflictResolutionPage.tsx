@@ -30,12 +30,10 @@ export function ConflictResolutionPage() {
   const [notesMap, setNotesMap] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
 
-  // Hub registration state
-  const [hubName, setHubName] = useState("Branch Main LAN Hub");
+  const [hubName, setHubName] = useState("Main Hub");
   const [issuedToken, setIssuedToken] = useState<string | null>(null);
   const [copiedToken, setCopiedToken] = useState(false);
 
-  // Endpoint switcher state
   const [modeDraft, setModeDraft] = useState<ConnectionMode>(connectionMode);
   const [hubUrlDraft, setHubUrlDraft] = useState(hubUrl);
   const [testResult, setTestResult] = useState<string | null>(null);
@@ -72,7 +70,7 @@ export function ConflictResolutionPage() {
       useSyncStore.getState().setOpenConflictCount(openRows.length);
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to resolve conflict");
+      setError(err instanceof ApiError ? err.message : "Resolve failed");
     },
   });
 
@@ -85,7 +83,7 @@ export function ConflictResolutionPage() {
       await queryClient.invalidateQueries({ queryKey: ["branch-hubs"] });
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to register hub");
+      setError(err instanceof ApiError ? err.message : "Hub creation failed");
     },
   });
 
@@ -103,17 +101,17 @@ export function ConflictResolutionPage() {
         modeDraft === "hub" ? hubUrlDraft : cloudBaseUrl || window.location.origin,
       );
       setTestResult(
-        `OK (${h.status})${h.cloud_connected !== undefined ? ` | Cloud connected: ${String(h.cloud_connected)}` : ""}`,
+        `OK (${h.status})${h.cloud_connected !== undefined ? ` · Cloud ${String(h.cloud_connected)}` : ""}`,
       );
     } catch (err) {
-      setTestResult(err instanceof Error ? err.message : "Connection test failed");
+      setTestResult(err instanceof Error ? err.message : "Test failed");
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {error && (
-        <div className="flex items-center justify-between rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
+        <div className="flex items-center justify-between rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
           <span>{error}</span>
           <button type="button" onClick={() => setError(null)}>
             <X className="h-4 w-4" />
@@ -121,43 +119,34 @@ export function ConflictResolutionPage() {
         </div>
       )}
 
-      {/* Conflicts Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
-        <div className="flex items-center gap-2.5">
-          <ShieldAlert className="h-5 w-5 text-rose-600" />
-          <div>
-            <h1 className="text-lg font-bold">Offline Sync Conflicts & Hub Registry</h1>
-            <p className="text-xs text-zinc-500">
-              Review offline device mutations that collided with branch server state
-            </p>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-[#161A1E]">
+        <div className="flex items-center gap-2">
+          <ShieldAlert className="h-4 w-4 text-rose-600" />
+          <h1 className="text-sm font-bold sm:text-base">Sync & Conflicts</h1>
         </div>
 
-        <div className="flex gap-1.5 rounded-lg bg-zinc-100 p-1 text-xs font-semibold dark:bg-zinc-900">
+        <div className="flex gap-1 rounded-lg bg-zinc-100 p-1 text-xs font-semibold dark:bg-zinc-900">
           {(["OPEN", "ALL"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setStatusFilter(tab)}
-              className={`rounded-md px-3 py-1.5 ${
-                statusFilter === tab
-                  ? "bg-white shadow-sm dark:bg-zinc-800"
-                  : "text-zinc-500"
+              className={`rounded-md px-3 py-1 ${
+                statusFilter === tab ? "bg-white shadow-xs dark:bg-zinc-800" : "text-zinc-500"
               }`}
             >
-              {tab === "OPEN" ? "Open Conflicts" : "All History"}
+              {tab === "OPEN" ? "Open" : "All"}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Conflicts Cards */}
-      <div className="space-y-4">
+      <div className="space-y-3">
         {conflictsQuery.isLoading ? (
-          <p className="py-8 text-center text-sm text-zinc-500">Loading sync conflicts...</p>
+          <p className="py-6 text-center text-xs text-zinc-500">Loading...</p>
         ) : (conflictsQuery.data?.length ?? 0) === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-300 bg-white py-10 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-[#161A1E]">
-            No {statusFilter === "OPEN" ? "open " : ""}sync conflicts for this branch.
+          <div className="rounded-xl border border-dashed border-zinc-300 bg-white py-8 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:bg-[#161A1E]">
+            No conflicts
           </div>
         ) : (
           conflictsQuery.data!.map((c) => {
@@ -165,64 +154,61 @@ export function ConflictResolutionPage() {
             return (
               <div
                 key={c.id}
-                className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-[#161A1E]"
+                className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-[#161A1E]"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
-                  <div className="flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4 text-rose-600" />
-                    <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-200">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+                    <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-200">
                       {c.conflict_code}
                     </span>
-                    <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                      {c.entity_type} | Device {c.device_id}
+                    <span className="truncate text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                      {c.entity_type} · {c.device_id}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-zinc-500">
+                  <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
                     <span>{formatYangonDateTime(c.created_at)}</span>
-                    <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-semibold dark:bg-zinc-800">
+                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono font-semibold dark:bg-zinc-800">
                       {c.status}
                     </span>
                   </div>
                 </div>
 
-                {/* Side-by-side comparison */}
-                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 dark:border-amber-900/50 dark:bg-amber-950/20">
-                    <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                      Offline Device Payload (Local)
+                <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="min-w-0 rounded-lg border border-amber-200 bg-amber-50/40 p-2.5 dark:border-amber-900/50 dark:bg-amber-950/20">
+                    <p className="text-[11px] font-bold text-amber-900 dark:text-amber-200">
+                      Local
                     </p>
-                    <pre className="mt-2 max-h-44 overflow-auto text-[11px] text-zinc-800 dark:text-zinc-200">
+                    <pre className="mt-1.5 max-h-36 overflow-auto text-[10px] text-zinc-800 dark:text-zinc-200">
                       {JSON.stringify(c.local_payload, null, 2)}
                     </pre>
                   </div>
 
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
-                    <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
-                      Cloud Server Snapshot (Authoritative)
+                  <div className="min-w-0 rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+                    <p className="text-[11px] font-bold text-emerald-900 dark:text-emerald-200">
+                      Server
                     </p>
-                    <pre className="mt-2 max-h-44 overflow-auto text-[11px] text-zinc-800 dark:text-zinc-200">
+                    <pre className="mt-1.5 max-h-36 overflow-auto text-[10px] text-zinc-800 dark:text-zinc-200">
                       {JSON.stringify(c.server_snapshot, null, 2)}
                     </pre>
                   </div>
                 </div>
 
                 {c.notes && (
-                  <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    Note: {c.notes}
-                  </p>
+                  <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{c.notes}</p>
                 )}
 
                 {isOpen && (
-                  <div className="mt-4 flex flex-col gap-2 border-t border-zinc-200 pt-3 sm:flex-row sm:items-center dark:border-zinc-800">
+                  <div className="mt-3 flex flex-col gap-2 border-t border-zinc-200 pt-2.5 sm:flex-row sm:items-center dark:border-zinc-800">
                     <input
                       value={notesMap[c.id] ?? ""}
                       onChange={(e) =>
                         setNotesMap((prev) => ({ ...prev, [c.id]: e.target.value }))
                       }
-                      placeholder="Manager audit note (e.g. refunded duplicate KBZPay receipt)..."
-                      className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                      placeholder="Note..."
+                      className="h-9 min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                     />
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -231,9 +217,9 @@ export function ConflictResolutionPage() {
                             resolution: "KEEP_SERVER",
                           })
                         }
-                        className="rounded-lg bg-[#047857] px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+                        className="h-9 rounded-lg bg-[#047857] px-3 text-xs font-bold text-white"
                       >
-                        Keep Server
+                        Server
                       </button>
                       <button
                         type="button"
@@ -243,9 +229,9 @@ export function ConflictResolutionPage() {
                             resolution: "KEEP_LOCAL",
                           })
                         }
-                        className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-700"
+                        className="h-9 rounded-lg bg-amber-600 px-3 text-xs font-bold text-white"
                       >
-                        Acknowledge Local
+                        Local
                       </button>
                       <button
                         type="button"
@@ -255,7 +241,7 @@ export function ConflictResolutionPage() {
                             resolution: "DISMISS",
                           })
                         }
-                        className="rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold dark:border-zinc-700"
+                        className="h-9 rounded-lg border border-zinc-300 px-3 text-xs font-semibold dark:border-zinc-700"
                       >
                         Dismiss
                       </button>
@@ -268,22 +254,15 @@ export function ConflictResolutionPage() {
         )}
       </div>
 
-      {/* Local LAN Hub Management & Connection Mode */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Hub Registration */}
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161A1E]">
-          <div className="flex items-center gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
-            <KeyRound className="h-5 w-5 text-[#047857]" />
-            <div>
-              <h2 className="text-base font-bold">Local LAN Sync Hub Tokens</h2>
-              <p className="text-xs text-zinc-500">
-                Issue X-Hub-Token for on-premise branch sync appliances (local-hub/)
-              </p>
-            </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
+          <div className="flex items-center gap-2 border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
+            <KeyRound className="h-4 w-4 text-[#047857]" />
+            <h2 className="text-sm font-bold">LAN Hubs</h2>
           </div>
 
           <form
-            className="mt-4 flex gap-2"
+            className="mt-3 flex flex-col gap-2 sm:flex-row"
             onSubmit={(e) => {
               e.preventDefault();
               if (hubName.trim().length >= 2) registerHubMutation.mutate();
@@ -293,26 +272,26 @@ export function ConflictResolutionPage() {
               required
               value={hubName}
               onChange={(e) => setHubName(e.target.value)}
-              placeholder="Hub name (e.g. Yangon Floor Hub)"
-              className="flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+              placeholder="Hub name"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900"
             />
             <button
               type="submit"
               disabled={registerHubMutation.isPending}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#047857] px-3 py-2 text-xs font-bold text-white"
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-lg bg-[#047857] px-3 text-xs font-bold text-white"
             >
               <Plus className="h-3.5 w-3.5" />
-              Register Hub
+              Add Hub
             </button>
           </form>
 
           {issuedToken && (
-            <div className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
+            <div className="mt-3 rounded-lg border border-emerald-300 bg-emerald-50 p-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
               <p className="font-bold text-emerald-900 dark:text-emerald-200">
-                Copy Hub Token Now (shown once):
+                Hub Token (copy once):
               </p>
-              <div className="mt-1.5 flex items-center gap-2">
-                <code className="flex-1 overflow-x-auto rounded bg-white px-2 py-1 font-mono text-[11px] dark:bg-zinc-900">
+              <div className="mt-1 flex items-center gap-1.5">
+                <code className="min-w-0 flex-1 overflow-x-auto rounded bg-white px-2 py-1 font-mono text-[11px] dark:bg-zinc-900">
                   {issuedToken}
                 </code>
                 <button
@@ -321,7 +300,7 @@ export function ConflictResolutionPage() {
                     void navigator.clipboard?.writeText(issuedToken);
                     setCopiedToken(true);
                   }}
-                  className="inline-flex items-center gap-1 rounded border border-emerald-400 px-2 py-1 font-semibold"
+                  className="inline-flex shrink-0 items-center gap-1 rounded border border-emerald-400 px-2 py-1 font-semibold"
                 >
                   {copiedToken ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   {copiedToken ? "Copied" : "Copy"}
@@ -330,14 +309,14 @@ export function ConflictResolutionPage() {
             </div>
           )}
 
-          <div className="mt-4 space-y-2">
+          <div className="mt-3 space-y-2">
             {(hubsQuery.data ?? []).map((h) => (
               <div
                 key={h.id}
-                className="flex items-center justify-between rounded-xl border border-zinc-200 px-3 py-2 text-xs dark:border-zinc-800"
+                className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-xs dark:border-zinc-800"
               >
-                <div>
-                  <p className="font-bold">
+                <div className="min-w-0">
+                  <p className="truncate font-bold">
                     {h.hub_name}{" "}
                     <span
                       className={`ml-1 rounded px-1.5 py-0.5 text-[10px] ${
@@ -346,11 +325,11 @@ export function ConflictResolutionPage() {
                           : "bg-zinc-200 text-zinc-600 dark:bg-zinc-800"
                       }`}
                     >
-                      {h.is_active ? "ACTIVE" : "REVOKED"}
+                      {h.is_active ? "ON" : "OFF"}
                     </span>
                   </p>
                   <p className="text-[11px] text-zinc-500">
-                    Last seen: {h.last_seen_at ? formatYangonDateTime(h.last_seen_at) : "Never"}
+                    {h.last_seen_at ? formatYangonDateTime(h.last_seen_at) : "Never"}
                   </p>
                 </div>
                 {h.is_active && (
@@ -367,58 +346,49 @@ export function ConflictResolutionPage() {
           </div>
         </div>
 
-        {/* Device Endpoint Mode Switcher */}
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161A1E]">
-          <div className="flex items-center gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
-            <Router className="h-5 w-5 text-sky-600" />
-            <div>
-              <h2 className="text-base font-bold">This Terminal Connection Mode</h2>
-              <p className="text-xs text-zinc-500">
-                Choose Cloud Direct or point this device to a local shop Wi-Fi Hub
-              </p>
-            </div>
+        <div className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
+          <div className="flex items-center gap-2 border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
+            <Router className="h-4 w-4 text-sky-600" />
+            <h2 className="text-sm font-bold">Endpoint</h2>
           </div>
 
-          <div className="mt-4 space-y-3">
+          <div className="mt-3 space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setModeDraft("cloud")}
-                className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                className={`h-9 rounded-lg border px-3 text-xs font-bold ${
                   modeDraft === "cloud"
                     ? "border-[#047857] bg-[#047857]/10 text-[#047857] dark:text-emerald-300"
                     : "border-zinc-200 dark:border-zinc-700"
                 }`}
               >
-                Cloud Direct
+                Cloud
               </button>
               <button
                 type="button"
                 onClick={() => setModeDraft("hub")}
-                className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                className={`h-9 rounded-lg border px-3 text-xs font-bold ${
                   modeDraft === "hub"
                     ? "border-sky-600 bg-sky-50 text-sky-900 dark:bg-sky-950/50 dark:text-sky-200"
                     : "border-zinc-200 dark:border-zinc-700"
                 }`}
               >
-                Local LAN Hub
+                LAN Hub
               </button>
             </div>
 
             {modeDraft === "hub" && (
-              <div>
-                <label className="text-xs font-semibold">Local LAN Hub URL</label>
-                <input
-                  value={hubUrlDraft}
-                  onChange={(e) => setHubUrlDraft(e.target.value)}
-                  placeholder="http://192.168.1.50:8080"
-                  className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                />
-              </div>
+              <input
+                value={hubUrlDraft}
+                onChange={(e) => setHubUrlDraft(e.target.value)}
+                placeholder="http://192.168.1.50:8080"
+                className="h-9 w-full rounded-lg border border-zinc-300 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+              />
             )}
 
             {testResult && (
-              <p className="rounded-lg bg-zinc-100 px-3 py-2 text-xs dark:bg-zinc-900">
+              <p className="rounded-lg bg-zinc-100 px-3 py-1.5 text-xs dark:bg-zinc-900">
                 {testResult}
               </p>
             )}
@@ -427,19 +397,19 @@ export function ConflictResolutionPage() {
               <button
                 type="button"
                 onClick={() => void handleTestHub()}
-                className="flex-1 rounded-lg border border-zinc-300 py-2 text-xs font-semibold dark:border-zinc-700"
+                className="h-9 flex-1 rounded-lg border border-zinc-300 text-xs font-semibold dark:border-zinc-700"
               >
-                Test Hub Connection
+                Test
               </button>
               <button
                 type="button"
                 onClick={() => {
                   applyConnectionMode(modeDraft, hubUrlDraft, cloudBaseUrl);
-                  setTestResult("Saved endpoint mode cleanly.");
+                  setTestResult("Saved");
                 }}
-                className="flex-1 rounded-lg bg-[#047857] py-2 text-xs font-bold text-white"
+                className="h-9 flex-1 rounded-lg bg-[#047857] text-xs font-bold text-white"
               >
-                Apply Endpoint Mode
+                Apply
               </button>
             </div>
           </div>

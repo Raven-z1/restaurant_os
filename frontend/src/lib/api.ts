@@ -232,6 +232,7 @@ export const menuApi = {
     name: string;
     price: string;
     description?: string | null;
+    image_url?: string | null;
     is_available?: boolean;
     modifier_group_ids?: string[];
   }) =>
@@ -246,6 +247,7 @@ export const menuApi = {
       name?: string;
       price?: string;
       description?: string | null;
+      image_url?: string | null;
       is_available?: boolean;
       modifier_group_ids?: string[];
     },

@@ -31,12 +31,13 @@ export function SyncStatusBanner({
       : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200";
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1">
       <button
         type="button"
         onClick={onOpenQueue}
-        title="Inspect offline outbox queue & endpoint mode"
-        className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition hover:opacity-90 ${badgeTone}`}
+        aria-label="Sync status"
+        title="Sync queue & endpoint"
+        className={`flex h-8 shrink-0 items-center gap-1 rounded-full border px-2 text-[11px] font-bold transition hover:opacity-90 lg:px-2.5 ${badgeTone}`}
       >
         {isSyncing ? (
           <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -48,22 +49,18 @@ export function SyncStatusBanner({
           <CheckCircle2 className="h-3.5 w-3.5" />
         )}
 
-        <span className="hidden sm:inline">
-          {!isOnline
-            ? "Offline"
-            : connectionMode === "hub"
-              ? "LAN Hub"
-              : "Online"}
+        <span className="hidden lg:inline">
+          {!isOnline ? "Offline" : connectionMode === "hub" ? "Hub" : "Online"}
         </span>
 
         {totalQueued > 0 && (
-          <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] dark:bg-white/15">
-            {totalQueued} queued
+          <span className="font-mono-num rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] leading-none dark:bg-white/15">
+            {totalQueued}
           </span>
         )}
         {isOfflineOperator && (
-          <span className="hidden rounded-full bg-amber-200/80 px-1.5 py-0.5 text-[10px] text-amber-950 lg:inline">
-            Offline PIN
+          <span className="hidden rounded-full bg-amber-200/80 px-1.5 py-0.5 text-[10px] text-amber-950 xl:inline">
+            PIN
           </span>
         )}
       </button>
@@ -72,10 +69,11 @@ export function SyncStatusBanner({
         <button
           type="button"
           onClick={onOpenConflicts}
-          className="flex min-h-[36px] items-center gap-1 rounded-full border border-rose-300 bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-rose-700"
+          aria-label={`${openConflictCount} sync conflicts`}
+          className="flex h-8 shrink-0 items-center gap-1 rounded-full border border-rose-300 bg-rose-600 px-2 text-[11px] font-bold text-white shadow-sm hover:bg-rose-700"
         >
           <AlertTriangle className="h-3.5 w-3.5" />
-          <span>{openConflictCount} Conflict</span>
+          <span className="font-mono-num">{openConflictCount}</span>
         </button>
       )}
     </div>

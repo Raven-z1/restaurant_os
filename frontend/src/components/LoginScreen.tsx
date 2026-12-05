@@ -107,9 +107,7 @@ export function LoginScreen() {
         } catch (offlineErr) {
           setPin("");
           setError(
-            offlineErr instanceof Error
-              ? offlineErr.message
-              : "Offline PIN verification failed",
+            offlineErr instanceof Error ? offlineErr.message : "Offline PIN mismatch",
           );
           return;
         }
@@ -150,130 +148,54 @@ export function LoginScreen() {
       useSyncStore.getState().setOnline(true);
       setAuth(resp);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Email sign-in failed");
+      setError(err instanceof ApiError ? err.message : "Sign-in failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#F6F6F3] px-4 py-6 text-[#141619] dark:bg-[#0E1114] dark:text-[#F1F3F5] sm:px-6 lg:flex lg:items-center lg:justify-center">
-      <div className="mx-auto grid w-full max-w-5xl gap-8 lg:grid-cols-[1fr_440px] lg:items-center">
-        <div className="flex flex-col justify-between space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#047857] text-white shadow-sm">
-                <UtensilsCrossed className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-lg font-bold tracking-tight">RestaurantOS</p>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Multi-Branch Floor & Billing POS
-                </p>
-              </div>
+    <div className="flex min-h-[100dvh] items-center justify-center bg-[#F6F6F3] px-3 py-4 text-[#141619] dark:bg-[#0E1114] dark:text-[#F1F3F5] sm:px-6">
+      <div className="w-full max-w-md space-y-3">
+        {/* Compact Brand Bar */}
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#047857] text-white shadow-sm">
+              <UtensilsCrossed className="h-4 w-4" />
             </div>
-            <button
-              type="button"
-              onClick={() => setDarkMode(!darkMode)}
-              className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-100 active:scale-[0.98] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-              aria-label="Toggle color theme"
-            >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-4xl">
-              Fast floor service for Yangon and Mandalay dining rooms.
-            </h1>
-            <p className="max-w-[56ch] text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Sign in with a 4-digit branch staff PIN to manage tables, kitchen orders, split bills,
-              KBZPay and WavePay mixed settlements, or sign in as Owner for multi-branch controls.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-zinc-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
-            <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Demo Workspace Quick Fill
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("pin");
-                  setTenantSlug("golden-lotus");
-                  setPin("");
-                  if (selectedBranchId) {
-                    setPin("1111");
-                    void submitPin("1111");
-                  }
-                }}
-                className="min-h-[38px] rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-[#047857] hover:bg-emerald-50 active:scale-[0.98] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:border-emerald-500"
-              >
-                Cashier PIN: 1111
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("pin");
-                  setTenantSlug("golden-lotus");
-                  setPin("");
-                  if (selectedBranchId) {
-                    setPin("2222");
-                    void submitPin("2222");
-                  }
-                }}
-                className="min-h-[38px] rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-[#047857] hover:bg-emerald-50 active:scale-[0.98] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:border-emerald-500"
-              >
-                Waiter PIN: 2222
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("pin");
-                  setTenantSlug("golden-lotus");
-                  setPin("");
-                  if (selectedBranchId) {
-                    setPin("3333");
-                    void submitPin("3333");
-                  }
-                }}
-                className="min-h-[38px] rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-[#047857] hover:bg-emerald-50 active:scale-[0.98] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:border-emerald-500"
-              >
-                Kitchen PIN: 3333
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("email");
-                  setEmail("owner@goldenlotus.mm");
-                  setPassword("Owner@1234");
-                  setError(null);
-                }}
-                className="min-h-[38px] rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-[#047857] hover:bg-emerald-50 active:scale-[0.98] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:border-emerald-500"
-              >
-                Fill Owner Login
-              </button>
+            <div>
+              <p className="text-base font-bold leading-tight tracking-tight">RestaurantOS</p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">POS Terminal</p>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setDarkMode(!darkMode)}
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-100 active:scale-[0.98] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+            aria-label="Toggle theme"
+          >
+            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
         </div>
 
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-[#161A1E] sm:p-6">
-          <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900">
+        {/* Auth Card */}
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-[#161A1E] sm:p-5">
+          <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900">
             <button
               type="button"
               onClick={() => {
                 setMode("pin");
                 setError(null);
               }}
-              className={`flex min-h-[42px] items-center justify-center gap-2 rounded-lg text-sm font-semibold transition ${
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition ${
                 mode === "pin"
-                  ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-white"
-                  : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                  ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-white"
+                  : "text-zinc-600 dark:text-zinc-400"
               }`}
             >
-              <KeyRound className="h-4 w-4" />
-              Staff PIN
+              <KeyRound className="h-3.5 w-3.5" />
+              PIN
             </button>
             <button
               type="button"
@@ -281,44 +203,44 @@ export function LoginScreen() {
                 setMode("email");
                 setError(null);
               }}
-              className={`flex min-h-[42px] items-center justify-center gap-2 rounded-lg text-sm font-semibold transition ${
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition ${
                 mode === "email"
-                  ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-white"
-                  : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                  ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-white"
+                  : "text-zinc-600 dark:text-zinc-400"
               }`}
             >
-              <Mail className="h-4 w-4" />
-              Owner Email
+              <Mail className="h-3.5 w-3.5" />
+              Owner
             </button>
           </div>
 
           {error && (
             <div
               role="alert"
-              className="mb-4 rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+              className="mb-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
             >
               {error}
             </div>
           )}
 
           {mode === "pin" ? (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label
                     htmlFor="workspace-slug"
-                    className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300"
+                    className="mb-1 block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400"
                   >
-                    Restaurant Slug
+                    Slug
                   </label>
                   <div className="relative">
-                    <Building2 className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-zinc-400" />
+                    <Building2 className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-zinc-400" />
                     <input
                       id="workspace-slug"
                       type="text"
                       value={tenantSlug}
                       onChange={(e) => setTenantSlug(e.target.value)}
-                      className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm text-zinc-900 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                      className="h-9 w-full rounded-lg border border-zinc-300 bg-white pr-2 pl-8 text-xs font-medium text-zinc-900 focus:border-[#047857] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                 </div>
@@ -326,19 +248,19 @@ export function LoginScreen() {
                 <div>
                   <label
                     htmlFor="branch-select"
-                    className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300"
+                    className="mb-1 block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400"
                   >
-                    Branch Terminal
+                    Branch
                   </label>
                   <select
                     id="branch-select"
                     value={selectedBranchId}
                     onChange={(e) => setSelectedBranchId(e.target.value)}
                     disabled={branchesQuery.isLoading || !branchesQuery.data?.length}
-                    className="min-h-[42px] w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                    className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 text-xs font-medium text-zinc-900 focus:border-[#047857] focus:outline-none disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   >
-                    {branchesQuery.isLoading && <option value="">Loading branches...</option>}
-                    {branchesQuery.isError && <option value="">Workspace not found</option>}
+                    {branchesQuery.isLoading && <option value="">Loading...</option>}
+                    {branchesQuery.isError && <option value="">Not found</option>}
                     {branchesQuery.data?.map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.name} ({b.code})
@@ -348,35 +270,30 @@ export function LoginScreen() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50 py-3.5 text-center dark:border-zinc-800 dark:bg-zinc-900/60">
-                <p className="mb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Enter 4-Digit Staff PIN
-                </p>
-                <div className="flex justify-center gap-4">
-                  {[0, 1, 2, 3].map((idx) => {
-                    const filled = idx < pin.length;
-                    return (
-                      <div
-                        key={idx}
-                        className={`h-4 w-4 rounded-full border-2 transition ${
-                          filled
-                            ? "border-[#047857] bg-[#047857] scale-110"
-                            : "border-zinc-300 bg-white dark:border-zinc-600 dark:bg-zinc-800"
-                        }`}
-                      />
-                    );
-                  })}
-                </div>
+              <div className="flex items-center justify-center gap-4 rounded-xl border border-zinc-200 bg-zinc-50 py-3 dark:border-zinc-800 dark:bg-zinc-900/60">
+                {[0, 1, 2, 3].map((idx) => {
+                  const filled = idx < pin.length;
+                  return (
+                    <div
+                      key={idx}
+                      className={`h-3.5 w-3.5 rounded-full border-2 transition ${
+                        filled
+                          ? "scale-110 border-[#047857] bg-[#047857]"
+                          : "border-zinc-300 bg-white dark:border-zinc-600 dark:bg-zinc-800"
+                      }`}
+                    />
+                  );
+                })}
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
                   <button
                     key={digit}
                     type="button"
                     disabled={loading || !selectedBranchId}
                     onClick={() => handleDigit(digit)}
-                    className="font-mono-num min-h-[54px] rounded-lg border border-zinc-200 bg-zinc-50 text-xl font-semibold text-zinc-900 transition hover:bg-zinc-100 active:scale-[0.97] disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                    className="font-mono-num h-12 rounded-lg border border-zinc-200 bg-zinc-50 text-lg font-semibold text-zinc-900 transition hover:bg-zinc-100 active:scale-[0.97] disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
                   >
                     {digit}
                   </button>
@@ -388,7 +305,7 @@ export function LoginScreen() {
                     setPin("");
                     setError(null);
                   }}
-                  className="min-h-[54px] rounded-lg border border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wide text-zinc-600 transition hover:bg-zinc-100 active:scale-[0.97] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                  className="h-12 rounded-lg border border-zinc-200 bg-zinc-50 text-[11px] font-bold uppercase text-zinc-600 transition hover:bg-zinc-100 active:scale-[0.97] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                 >
                   Clear
                 </button>
@@ -396,7 +313,7 @@ export function LoginScreen() {
                   type="button"
                   disabled={loading || !selectedBranchId}
                   onClick={() => handleDigit("0")}
-                  className="font-mono-num min-h-[54px] rounded-lg border border-zinc-200 bg-zinc-50 text-xl font-semibold text-zinc-900 transition hover:bg-zinc-100 active:scale-[0.97] disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                  className="font-mono-num h-12 rounded-lg border border-zinc-200 bg-zinc-50 text-lg font-semibold text-zinc-900 transition hover:bg-zinc-100 active:scale-[0.97] disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
                 >
                   0
                 </button>
@@ -405,9 +322,9 @@ export function LoginScreen() {
                   disabled={loading || pin.length === 0}
                   onClick={handleBackspace}
                   aria-label="Backspace"
-                  className="flex min-h-[54px] items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition hover:bg-zinc-100 active:scale-[0.97] disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                  className="flex h-12 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition hover:bg-zinc-100 active:scale-[0.97] disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                 >
-                  <Delete className="h-5 w-5" />
+                  <Delete className="h-4 w-4" />
                 </button>
               </div>
 
@@ -415,22 +332,22 @@ export function LoginScreen() {
                 type="button"
                 disabled={loading || pin.length !== 4 || !selectedBranchId}
                 onClick={() => void submitPin(pin)}
-                className="min-h-[46px] w-full rounded-lg bg-[#047857] px-4 text-sm font-semibold text-white transition hover:bg-[#065F46] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-11 w-full rounded-xl bg-[#047857] px-4 text-sm font-bold text-white transition hover:bg-[#065F46] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {loading ? "Signing in..." : "Unlock POS Terminal"}
+                {loading ? "Signing in..." : "Unlock"}
               </button>
             </div>
           ) : (
-            <form onSubmit={handleEmailSubmit} className="space-y-4">
+            <form onSubmit={handleEmailSubmit} className="space-y-3">
               <div>
                 <label
                   htmlFor="owner-email"
-                  className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300"
+                  className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300"
                 >
-                  Email Address
+                  Email
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-zinc-400" />
+                  <Mail className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-zinc-400" />
                   <input
                     id="owner-email"
                     type="email"
@@ -438,7 +355,7 @@ export function LoginScreen() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="owner@goldenlotus.mm"
-                    className="min-h-[44px] w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                    className="h-10 w-full rounded-lg border border-zinc-300 bg-white pr-3 pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#047857] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -446,20 +363,20 @@ export function LoginScreen() {
               <div>
                 <label
                   htmlFor="owner-password"
-                  className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300"
+                  className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300"
                 >
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-zinc-400" />
+                  <Lock className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-zinc-400" />
                   <input
                     id="owner-password"
                     type="password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter password"
-                    className="min-h-[44px] w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                    placeholder="Password"
+                    className="h-10 w-full rounded-lg border border-zinc-300 bg-white pr-3 pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#047857] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -467,50 +384,84 @@ export function LoginScreen() {
               <button
                 type="submit"
                 disabled={loading}
-                className="min-h-[46px] w-full rounded-lg bg-[#047857] px-4 text-sm font-semibold text-white transition hover:bg-[#065F46] active:scale-[0.98] disabled:opacity-50"
+                className="h-11 w-full rounded-xl bg-[#047857] px-4 text-sm font-bold text-white transition hover:bg-[#065F46] active:scale-[0.98] disabled:opacity-50"
               >
-                {loading ? "Signing in..." : "Sign In as Owner"}
+                {loading ? "Signing in..." : "Sign In"}
               </button>
             </form>
           )}
 
-          <div className="mt-4 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-            <button
-              type="button"
-              onClick={() => setShowServerConfig((v) => !v)}
-              className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-            >
-              <Settings2 className="h-3.5 w-3.5" />
-              API Endpoint Settings
-            </button>
-            {showServerConfig && (
-              <div className="mt-2.5 space-y-2">
-                <label
-                  htmlFor="api-base-url"
-                  className="block text-xs font-medium text-zinc-600 dark:text-zinc-400"
+          {/* Compact Demo Quick-Fill */}
+          <div className="mt-3.5 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-zinc-400">Demo:</span>
+              {[
+                { label: "Cashier 1111", pinVal: "1111" },
+                { label: "Waiter 2222", pinVal: "2222" },
+                { label: "KDS 3333", pinVal: "3333" },
+              ].map((d) => (
+                <button
+                  key={d.pinVal}
+                  type="button"
+                  onClick={() => {
+                    setMode("pin");
+                    setTenantSlug("golden-lotus");
+                    setPin("");
+                    if (selectedBranchId) {
+                      setPin(d.pinVal);
+                      void submitPin(d.pinVal);
+                    }
+                  }}
+                  className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-medium text-zinc-700 hover:border-[#047857] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                 >
-                  Backend Base URL (leave empty for local dev proxy)
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id="api-base-url"
-                    type="url"
-                    value={serverUrlDraft}
-                    onChange={(e) => setServerUrlDraft(e.target.value)}
-                    placeholder="http://192.168.1.10:8000"
-                    className="min-h-[38px] flex-1 rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setApiBaseUrl(serverUrlDraft);
-                      setShowServerConfig(false);
-                    }}
-                    className="min-h-[38px] rounded-lg bg-zinc-900 px-3 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  >
-                    Save
-                  </button>
-                </div>
+                  {d.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("email");
+                  setEmail("owner@goldenlotus.mm");
+                  setPassword("Owner@1234");
+                  setError(null);
+                }}
+                className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-medium text-zinc-700 hover:border-[#047857] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              >
+                Owner
+              </button>
+            </div>
+
+            <div className="mt-2.5 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setShowServerConfig((v) => !v)}
+                className="flex items-center gap-1 text-[11px] font-medium text-zinc-500 hover:text-zinc-800 dark:text-zinc-400"
+              >
+                <Settings2 className="h-3 w-3" />
+                Server URL
+              </button>
+            </div>
+
+            {showServerConfig && (
+              <div className="mt-2 flex gap-1.5">
+                <input
+                  id="api-base-url"
+                  type="url"
+                  value={serverUrlDraft}
+                  onChange={(e) => setServerUrlDraft(e.target.value)}
+                  placeholder="http://192.168.1.50:8080"
+                  className="h-8 min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApiBaseUrl(serverUrlDraft);
+                    setShowServerConfig(false);
+                  }}
+                  className="h-8 rounded-lg bg-zinc-900 px-3 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900"
+                >
+                  Save
+                </button>
               </div>
             )}
           </div>

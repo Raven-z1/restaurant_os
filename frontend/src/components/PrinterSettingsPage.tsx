@@ -142,7 +142,6 @@ export function PrinterSettingsPage() {
   const tenantName = usePosStore((s) => s.tenantName) || "Golden Lotus Bistro";
   const queryClient = useQueryClient();
 
-  // Form state
   const [name, setName] = useState("");
   const [connType, setConnType] = useState<PrinterConnectionType>("LAN_TCP");
   const [ipAddress, setIpAddress] = useState("192.168.1.201");
@@ -154,14 +153,12 @@ export function PrinterSettingsPage() {
   const [autoCut, setAutoCut] = useState(true);
   const [openDrawer, setOpenDrawer] = useState(false);
 
-  // Paired BT & Bridge status
   const [pairedBt, setPairedBt] = useState<PairedBluetoothDevice[]>([]);
   const [bridgeOnline, setBridgeOnline] = useState<boolean | null>(null);
   const [pingResults, setPingResults] = useState<Record<string, boolean>>({});
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Sandbox Preview state
   const [previewWidthMm, setPreviewWidthMm] = useState<58 | 80>(80);
   const [previewTemplate, setPreviewTemplate] = useState<PreviewTemplate>("KOT");
   const [previewUrl, setPreviewUrl] = useState<string>("");
@@ -220,7 +217,7 @@ export function PrinterSettingsPage() {
                 quantity: 2,
                 modifiers: ["Extra Spicy", "Pe Kyaw Fritter (ပဲကြော်)"],
                 notes: "အစပ်လျော့ပေးပါ နံနံပင်မထည့်ပါ",
-                voidReason: previewTemplate === "VOID_KOT" ? "Guest changed mind" : null,
+                voidReason: previewTemplate === "VOID_KOT" ? "Cancelled" : null,
               },
               {
                 name: "Shan Noodles (ရှမ်းခေါက်ဆွဲ)",
@@ -236,7 +233,7 @@ export function PrinterSettingsPage() {
             bill: SAMPLE_BILL,
             tenantName,
             branchName: "Main Yangon",
-            branchAddress: "No. 48, Sayar San Road, Bahan, Yangon",
+            branchAddress: "No. 48, Sayar San Rd, Bahan",
             branchPhone: "+95 9 42100 8821",
             tableNames: ["T-01"],
             paperWidthMm: previewWidthMm,
@@ -261,7 +258,7 @@ export function PrinterSettingsPage() {
         setPreviewDiag(analyzed.diagnostics);
       } catch (err) {
         if (active) {
-          setErrorMessage(err instanceof Error ? err.message : "Failed to render preview");
+          setErrorMessage(err instanceof Error ? err.message : "Preview failed");
         }
       }
     };
@@ -288,11 +285,11 @@ export function PrinterSettingsPage() {
     onSuccess: async () => {
       setName("");
       setErrorMessage(null);
-      setStatusMessage("Printer saved.");
+      setStatusMessage("Saved");
       await queryClient.invalidateQueries({ queryKey: ["printers"] });
     },
     onError: (err) => {
-      setErrorMessage(err instanceof ApiError ? err.message : "Failed to save printer");
+      setErrorMessage(err instanceof ApiError ? err.message : "Save failed");
     },
   });
 
@@ -314,15 +311,15 @@ export function PrinterSettingsPage() {
   const handleScanBluetooth = async () => {
     setErrorMessage(null);
     if (!isAndroidNative()) {
-      setStatusMessage("Paired Bluetooth discovery runs on the Android POS APK. Enter MAC manually on Web.");
+      setStatusMessage("BT scan requires Android APK");
       return;
     }
     try {
       const res = await ThermalPrinter.listPairedBluetooth();
       setPairedBt(res.devices ?? []);
-      setStatusMessage(`Found ${res.devices?.length ?? 0} paired Bluetooth device(s).`);
+      setStatusMessage(`${res.devices?.length ?? 0} BT devices`);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "Bluetooth scan failed");
+      setErrorMessage(err instanceof Error ? err.message : "BT scan failed");
     }
   };
 
@@ -330,11 +327,7 @@ export function PrinterSettingsPage() {
     if (!printer.ip_address) return;
     const res = await checkLanPrinterOnline(printer.ip_address, printer.tcp_port);
     setPingResults((prev) => ({ ...prev, [printer.id]: res.online }));
-    setStatusMessage(
-      res.online
-        ? `${printer.name} (${printer.ip_address}:${printer.tcp_port}) is ONLINE.`
-        : `${printer.name} unreachable (${res.via}).`,
-    );
+    setStatusMessage(res.online ? `${printer.name}: Online` : `${printer.name}: Offline`);
   };
 
   const handleTestPrint = async (printer?: Printer) => {
@@ -343,51 +336,46 @@ export function PrinterSettingsPage() {
     setStatusMessage(null);
     if (!printer) {
       printCanvasViaBrowserFallback(previewCanvas);
-      setStatusMessage("Opened browser print dialog for preview canvas.");
+      setStatusMessage("Browser print opened");
       return;
     }
     try {
       const result = await sendEscPosToPrinter(printer, previewCanvas, previewBytes, {
         allowBrowserFallback: true,
       });
-      setStatusMessage(`Sent test ${previewTemplate} to ${printer.name} via ${result.via}.`);
+      setStatusMessage(`Printed via ${result.via}`);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "Test print failed");
+      setErrorMessage(err instanceof Error ? err.message : "Print failed");
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
-        <div className="flex items-center gap-2.5">
-          <PrinterIcon className="h-5 w-5 text-[#047857]" />
-          <div>
-            <h2 className="text-base font-bold">Thermal Printers & Myanmar Bitmap Sandbox</h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              1-bit monochrome GS v 0 rasterization with 160px strip chunking
-            </p>
-          </div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-[#161A1E]">
+        <div className="flex items-center gap-2">
+          <PrinterIcon className="h-4 w-4 text-[#047857]" />
+          <h2 className="text-sm font-bold sm:text-base">Printers</h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <span
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+            className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
               bridgeOnline
                 ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200"
                 : "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
             }`}
           >
-            <Activity className="h-3.5 w-3.5" />
+            <Activity className="h-3 w-3" />
             {isAndroidNative()
-              ? "Android Native Plugin Ready"
+              ? "Android BT/LAN"
               : bridgeOnline
-                ? "PC Bridge Online (127.0.0.1:9101)"
-                : "PC Bridge Offline (Browser Print Fallback)"}
+                ? "Bridge Online"
+                : "Browser Fallback"}
           </span>
           <button
             type="button"
             onClick={() => void checkBridgeHealth()}
-            className="min-h-[36px] rounded-lg border border-zinc-300 px-2.5 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
@@ -395,61 +383,61 @@ export function PrinterSettingsPage() {
       </div>
 
       {errorMessage && (
-        <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+        <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
           {errorMessage}
         </div>
       )}
 
       {statusMessage && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
           {statusMessage}
         </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
-        {/* Left: Printer Registration + Configured Printers */}
-        <div className="space-y-5">
+      <div className="grid gap-4 xl:grid-cols-[400px_1fr]">
+        {/* Add Printer & Configured Printers */}
+        <div className="min-w-0 space-y-4">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               createPrinterMutation.mutate();
             }}
-            className="space-y-3.5 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]"
+            className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]"
           >
-            <h3 className="text-sm font-bold">Add Thermal Printer</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wide text-zinc-500">Add Printer</h3>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold">Printer Name</label>
+              <label className="mb-1 block text-xs font-semibold">Name</label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Bar LAN 80mm"
-                className="min-h-[40px] w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                placeholder="Kitchen 80mm"
+                className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold">Connection</label>
+                <label className="mb-1 block text-xs font-semibold">Type</label>
                 <select
                   value={connType}
                   onChange={(e) => setConnType(e.target.value as PrinterConnectionType)}
-                  className="min-h-[40px] w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                  className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                 >
-                  <option value="LAN_TCP">LAN TCP (9100)</option>
-                  <option value="BLUETOOTH_SPP">Bluetooth SPP</option>
+                  <option value="LAN_TCP">LAN TCP</option>
+                  <option value="BLUETOOTH_SPP">Bluetooth</option>
                 </select>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold">Role / Station</label>
+                <label className="mb-1 block text-xs font-semibold">Station</label>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as PrinterRole)}
-                  className="min-h-[40px] w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                  className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                 >
                   <option value="KITCHEN">KITCHEN</option>
                   <option value="BAR">BAR</option>
@@ -460,16 +448,16 @@ export function PrinterSettingsPage() {
             </div>
 
             {connType === "LAN_TCP" ? (
-              <div className="grid grid-cols-[1fr_100px] gap-2">
+              <div className="grid grid-cols-[1fr_88px] gap-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold">LAN IP Address</label>
+                  <label className="mb-1 block text-xs font-semibold">IP</label>
                   <input
                     type="text"
                     required
                     value={ipAddress}
                     onChange={(e) => setIpAddress(e.target.value)}
                     placeholder="192.168.1.201"
-                    className="font-mono-num min-h-[40px] w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                    className="font-mono-num h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   />
                 </div>
                 <div>
@@ -480,21 +468,21 @@ export function PrinterSettingsPage() {
                     max="65535"
                     value={tcpPort}
                     onChange={(e) => setTcpPort(e.target.value)}
-                    className="font-mono-num min-h-[40px] w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                    className="font-mono-num h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   />
                 </div>
               </div>
             ) : (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-semibold">Bluetooth MAC Address</label>
+                  <label className="block text-xs font-semibold">BT MAC</label>
                   <button
                     type="button"
                     onClick={() => void handleScanBluetooth()}
                     className="flex items-center gap-1 text-xs font-semibold text-[#047857] hover:underline"
                   >
                     <Bluetooth className="h-3.5 w-3.5" />
-                    Pick Paired BT
+                    Scan
                   </button>
                 </div>
                 {pairedBt.length > 0 && (
@@ -521,62 +509,61 @@ export function PrinterSettingsPage() {
                   value={btMac}
                   onChange={(e) => setBtMac(e.target.value)}
                   placeholder="00:11:22:33:44:55"
-                  className="font-mono-num min-h-[40px] w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                  className="font-mono-num h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                 />
                 <input
                   type="text"
                   value={btName}
                   onChange={(e) => setBtName(e.target.value)}
-                  placeholder="Device name (optional)"
-                  className="min-h-[38px] w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                  placeholder="Device name"
+                  className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                 />
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
-              <div>
-                <label className="mb-1 block font-semibold">Paper Width</label>
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+              <div className="min-w-[110px] flex-1">
+                <label className="mb-1 block font-semibold">Paper</label>
                 <select
                   value={paperWidthMm}
                   onChange={(e) => setPaperWidthMm(Number(e.target.value) as 58 | 80)}
-                  className="min-h-[38px] w-full rounded-lg border border-zinc-300 bg-white px-2 dark:border-zinc-700 dark:bg-zinc-900"
+                  className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 dark:border-zinc-700 dark:bg-zinc-900"
                 >
-                  <option value={80}>80mm (576px)</option>
-                  <option value={58}>58mm (384px)</option>
+                  <option value={80}>80mm</option>
+                  <option value={58}>58mm</option>
                 </select>
               </div>
-              <label className="flex items-center gap-2 pt-5 font-semibold">
+              <label className="flex items-center gap-1.5 pt-4 font-semibold">
                 <input
                   type="checkbox"
                   checked={autoCut}
                   onChange={(e) => setAutoCut(e.target.checked)}
                 />
-                Auto Cut
+                Cut
               </label>
-              <label className="flex items-center gap-2 pt-5 font-semibold">
+              <label className="flex items-center gap-1.5 pt-4 font-semibold">
                 <input
                   type="checkbox"
                   checked={openDrawer}
                   onChange={(e) => setOpenDrawer(e.target.checked)}
                 />
-                Cash Drawer
+                Drawer
               </label>
             </div>
 
             <button
               type="submit"
               disabled={createPrinterMutation.isPending}
-              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#047857] text-xs font-bold text-white transition hover:bg-[#065F46] active:scale-[0.98]"
+              className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#047857] text-xs font-bold text-white transition hover:bg-[#065F46] active:scale-[0.98]"
             >
               <Plus className="h-4 w-4" />
-              Save Printer
+              Save
             </button>
           </form>
 
-          {/* Registered Branch Printers */}
-          <div className="space-y-2.5 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
-            <h3 className="text-sm font-bold">
-              Configured Printers ({printersQuery.data?.length ?? 0})
+          <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-zinc-500">
+              Printers ({printersQuery.data?.length ?? 0})
             </h3>
             {(printersQuery.data ?? []).map((p) => {
               const onlineState = pingResults[p.id];
@@ -586,20 +573,20 @@ export function PrinterSettingsPage() {
                   className="space-y-2 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         {p.connection_type === "LAN_TCP" ? (
-                          <Network className="h-4 w-4 text-[#047857]" />
+                          <Network className="h-3.5 w-3.5 shrink-0 text-[#047857]" />
                         ) : (
-                          <Bluetooth className="h-4 w-4 text-sky-600" />
+                          <Bluetooth className="h-3.5 w-3.5 shrink-0 text-sky-600" />
                         )}
-                        <span className="text-sm font-bold">{p.name}</span>
+                        <span className="truncate text-xs font-bold sm:text-sm">{p.name}</span>
                       </div>
-                      <p className="font-mono-num mt-0.5 text-xs text-zinc-500">
+                      <p className="font-mono-num mt-0.5 truncate text-[11px] text-zinc-500">
                         {p.connection_type === "LAN_TCP"
                           ? `${p.ip_address}:${p.tcp_port}`
                           : p.bt_mac_address}{" "}
-                        | {p.paper_width_mm}mm | {p.role}
+                        · {p.paper_width_mm}mm · {p.role}
                       </p>
                     </div>
 
@@ -608,23 +595,23 @@ export function PrinterSettingsPage() {
                       onClick={() =>
                         togglePrinterMutation.mutate({ id: p.id, isActive: !p.is_active })
                       }
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         p.is_active
                           ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200"
                           : "bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
                       }`}
                     >
-                      {p.is_active ? "Active" : "Paused"}
+                      {p.is_active ? "Active" : "Off"}
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center justify-between gap-2 pt-1">
                     <div className="flex items-center gap-1.5">
                       {p.connection_type === "LAN_TCP" && (
                         <button
                           type="button"
                           onClick={() => void handlePingPrinter(p)}
-                          className="flex min-h-[32px] items-center gap-1 rounded-md border border-zinc-300 px-2.5 text-[11px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                          className="flex h-8 items-center gap-1 rounded-md border border-zinc-300 px-2 text-[11px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
                         >
                           <Wifi className="h-3 w-3" />
                           {onlineState === undefined
@@ -637,9 +624,9 @@ export function PrinterSettingsPage() {
                       <button
                         type="button"
                         onClick={() => void handleTestPrint(p)}
-                        className="min-h-[32px] rounded-md bg-zinc-900 px-2.5 text-[11px] font-semibold text-white dark:bg-white dark:text-zinc-900"
+                        className="h-8 rounded-md bg-zinc-900 px-2.5 text-[11px] font-semibold text-white dark:bg-white dark:text-zinc-900"
                       >
-                        Test Print Preview
+                        Test
                       </button>
                     </div>
 
@@ -658,36 +645,31 @@ export function PrinterSettingsPage() {
           </div>
         </div>
 
-        {/* Right: Print Preview Sandbox */}
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161A1E]">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+        {/* Print Preview Sandbox */}
+        <div className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
             <div className="flex items-center gap-2">
-              <Eye className="h-5 w-5 text-[#047857]" />
-              <div>
-                <h3 className="text-sm font-bold">Print Preview Sandbox (1-Bit Monochrome)</h3>
-                <p className="text-xs text-zinc-500">
-                  Verify stacked Burmese glyph clarity and GS v 0 strip slicing before printing
-                </p>
-              </div>
+              <Eye className="h-4 w-4 text-[#047857]" />
+              <h3 className="text-sm font-bold">Preview</h3>
             </div>
 
             <button
               type="button"
               onClick={() => void handleTestPrint()}
-              className="min-h-[36px] rounded-lg border border-zinc-300 px-3 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+              className="h-8 rounded-lg border border-zinc-300 px-2.5 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
             >
-              Browser Print Test
+              Browser Print
             </button>
           </div>
 
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
               {(["KOT", "VOID_KOT", "RECEIPT", "Z_REPORT"] as const).map((tpl) => (
                 <button
                   key={tpl}
                   type="button"
                   onClick={() => setPreviewTemplate(tpl)}
-                  className={`min-h-[36px] rounded-lg px-3 text-xs font-bold transition ${
+                  className={`h-8 shrink-0 rounded-lg px-2.5 text-xs font-bold transition ${
                     previewTemplate === tpl
                       ? "bg-[#047857] text-white"
                       : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
@@ -698,76 +680,63 @@ export function PrinterSettingsPage() {
               ))}
             </div>
 
-            <div className="flex gap-1.5 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900">
+            <div className="flex gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900">
               {([58, 80] as const).map((w) => (
                 <button
                   key={w}
                   type="button"
                   onClick={() => setPreviewWidthMm(w)}
-                  className={`font-mono-num min-h-[32px] rounded-md px-3 text-xs font-bold ${
+                  className={`font-mono-num h-7 rounded-md px-2.5 text-xs font-bold ${
                     previewWidthMm === w
                       ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-700 dark:text-white"
                       : "text-zinc-500"
                   }`}
                 >
-                  {w}mm ({w === 58 ? "384px" : "576px"})
+                  {w}mm
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-            <div className="flex max-h-[540px] justify-center overflow-auto rounded-xl border border-zinc-300 bg-zinc-200/70 p-4 dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="grid gap-4 lg:grid-cols-[1fr_240px]">
+            <div className="flex max-h-[460px] justify-center overflow-auto rounded-xl border border-zinc-300 bg-zinc-200/70 p-3 dark:border-zinc-700 dark:bg-zinc-900">
               {previewUrl ? (
                 <img
                   src={previewUrl}
-                  alt="1-bit thermal preview"
-                  style={{ width: previewWidthMm === 58 ? 320 : 420, height: "auto" }}
-                  className="self-start border border-zinc-400 bg-white shadow-md"
+                  alt="Thermal bitmap"
+                  style={{ maxWidth: previewWidthMm === 58 ? 320 : 420 }}
+                  className="h-auto w-full self-start border border-zinc-400 bg-white shadow-md"
                 />
               ) : (
-                <div className="py-12 text-xs text-zinc-500">Rendering bitmap...</div>
+                <div className="py-10 text-xs text-zinc-500">Rendering...</div>
               )}
             </div>
 
             {previewDiag && (
-              <div className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-xs dark:border-zinc-800 dark:bg-zinc-900/60">
-                <h4 className="font-bold uppercase tracking-wider text-zinc-500">
-                  ESC/POS Buffer Diagnostics
+              <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 text-xs dark:border-zinc-800 dark:bg-zinc-900/60">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                  Buffer
                 </h4>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Width</span>
+                    <span className="text-zinc-500">Size</span>
                     <span className="font-mono-num font-bold">
-                      {previewDiag.widthPx}px ({previewDiag.bytesPerRow} B/row)
+                      {previewDiag.widthPx}x{previewDiag.heightPx}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Height</span>
-                    <span className="font-mono-num font-bold">{previewDiag.heightPx}px</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">GS v 0 Strips</span>
+                    <span className="text-zinc-500">Strips</span>
                     <span className="font-mono-num font-bold">{previewDiag.stripCount}</span>
                   </div>
-                  <div>
-                    <span className="text-zinc-500">Strip Heights (max 160px)</span>
-                    <p className="font-mono-num mt-0.5 font-semibold">
-                      [{previewDiag.stripHeights.join(", ")}]
-                    </p>
-                  </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Total Payload</span>
+                    <span className="text-zinc-500">Bytes</span>
                     <span className="font-mono-num font-bold">
-                      {previewDiag.totalBytes.toLocaleString()} bytes
+                      {previewDiag.totalBytes.toLocaleString()}
                     </span>
                   </div>
-                  <div>
-                    <span className="text-zinc-500">Header Hex</span>
-                    <p className="font-mono-num mt-1 break-all rounded bg-zinc-200/80 p-2 text-[11px] dark:bg-zinc-800">
-                      {previewDiag.headerHex}
-                    </p>
-                  </div>
+                  <p className="font-mono-num break-all rounded bg-zinc-200/80 p-2 text-[10px] dark:bg-zinc-800">
+                    {previewDiag.headerHex}
+                  </p>
                 </div>
               </div>
             )}
@@ -775,10 +744,12 @@ export function PrinterSettingsPage() {
         </div>
       </div>
 
-      {/* Print Jobs Log */}
-      <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161A1E]">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-bold">Recent Print Jobs ({jobsQuery.data?.length ?? 0})</h3>
+      {/* Print Jobs */}
+      <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
+        <div className="mb-2.5 flex items-center justify-between">
+          <h3 className="text-xs font-bold uppercase tracking-wide text-zinc-500">
+            Jobs ({jobsQuery.data?.length ?? 0})
+          </h3>
           <button
             type="button"
             onClick={() => void jobsQuery.refetch()}
@@ -788,14 +759,49 @@ export function PrinterSettingsPage() {
             Refresh
           </button>
         </div>
-        <div className="overflow-x-auto">
+
+        {/* Mobile Cards */}
+        <div className="space-y-2 md:hidden">
+          {(jobsQuery.data ?? []).slice(0, 20).map((job) => (
+            <div
+              key={job.id}
+              className="rounded-lg border border-zinc-200 p-2.5 text-xs dark:border-zinc-800"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono-num font-bold">{job.job_type}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    job.status === "SENT"
+                      ? "bg-emerald-100 text-emerald-900"
+                      : job.status === "FAILED"
+                        ? "bg-rose-100 text-rose-800"
+                        : "bg-amber-100 text-amber-900"
+                  }`}
+                >
+                  {job.status}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-zinc-500">
+                {formatYangonDateTime(job.created_at)} · #{job.attempts}
+              </p>
+              {job.error_message && (
+                <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
+                  {job.error_message}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800">
-                <th className="py-2 pr-3">Time (Yangon)</th>
-                <th className="py-2 pr-3">Job Type</th>
+                <th className="py-2 pr-3">Time</th>
+                <th className="py-2 pr-3">Type</th>
                 <th className="py-2 pr-3">Status</th>
-                <th className="py-2 pr-3">Attempts</th>
+                <th className="py-2 pr-3">Tries</th>
                 <th className="py-2">Error</th>
               </tr>
             </thead>

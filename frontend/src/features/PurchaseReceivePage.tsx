@@ -10,7 +10,7 @@ import type { Ingredient } from "../types/pos";
 interface DraftPurchaseLine {
   key: string;
   ingredientId: string;
-  unitKey: string; // "BASE" or uom.id or "CUSTOM"
+  unitKey: string;
   customUnitName: string;
   customFactor: string;
   inputQty: string;
@@ -40,7 +40,6 @@ export function PurchaseReceivePage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Quick supplier modal
   const [showSupplierForm, setShowSupplierForm] = useState(false);
   const [supName, setSupName] = useState("");
   const [supPhone, setSupPhone] = useState("");
@@ -113,7 +112,7 @@ export function PurchaseReceivePage() {
       await queryClient.invalidateQueries({ queryKey: ["suppliers"] });
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to create supplier");
+      setError(err instanceof ApiError ? err.message : "Supplier failed");
     },
   });
 
@@ -141,7 +140,7 @@ export function PurchaseReceivePage() {
       setLines([makeEmptyLine(ingredients[0]?.id ?? "")]);
       setError(null);
       setSuccessMsg(
-        `Purchase ${po.invoice_no || po.id.slice(0, 8)} ${po.status === "RECEIVED" ? "received into stock" : "saved as draft"} (${formatMMK(po.total_amount)})`,
+        `${po.invoice_no || po.id.slice(0, 8)} ${po.status} (${formatMMK(po.total_amount)})`,
       );
       await queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });
       await queryClient.invalidateQueries({ queryKey: ["branch-stock"] });
@@ -149,7 +148,7 @@ export function PurchaseReceivePage() {
       await queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to record purchase");
+      setError(err instanceof ApiError ? err.message : "Purchase failed");
     },
   });
 
@@ -157,13 +156,13 @@ export function PurchaseReceivePage() {
     mutationFn: (poId: string) => purchaseApi.receive(poId),
     onSuccess: async (po) => {
       setError(null);
-      setSuccessMsg(`Draft PO ${po.invoice_no || po.id.slice(0, 8)} received into branch stock.`);
+      setSuccessMsg(`${po.invoice_no || po.id.slice(0, 8)} received`);
       await queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });
       await queryClient.invalidateQueries({ queryKey: ["branch-stock"] });
       await queryClient.invalidateQueries({ queryKey: ["recipes"] });
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to receive draft PO");
+      setError(err instanceof ApiError ? err.message : "Receive failed");
     },
   });
 
@@ -175,16 +174,16 @@ export function PurchaseReceivePage() {
     e.preventDefault();
     setSuccessMsg(null);
     if (lines.some((l) => !l.ingredientId || toAmount(l.inputQty) <= 0)) {
-      setError("Every purchase line needs an ingredient and quantity > 0.");
+      setError("Pick ingredient & qty > 0");
       return;
     }
     createPurchaseMutation.mutate();
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {error && (
-        <div className="flex items-center justify-between rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
+        <div className="flex items-center justify-between rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
           <span>{error}</span>
           <button type="button" onClick={() => setError(null)}>
             <X className="h-4 w-4" />
@@ -193,7 +192,7 @@ export function PurchaseReceivePage() {
       )}
 
       {successMsg && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-[#047857]" />
             <span>{successMsg}</span>
@@ -204,50 +203,44 @@ export function PurchaseReceivePage() {
         </div>
       )}
 
-      {/* Create Purchase Order Card */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161A1E]"
+        className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800">
-          <div className="flex items-center gap-2.5">
-            <Truck className="h-5 w-5 text-[#047857]" />
-            <div>
-              <h2 className="text-base font-bold">Market Purchase Receiving</h2>
-              <p className="text-xs text-zinc-500">
-                Buy in Viss, Tical, kg, or Trays and update Moving Weighted Average Cost automatically
-              </p>
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+          <div className="flex items-center gap-2">
+            <Truck className="h-4 w-4 text-[#047857]" />
+            <h2 className="text-sm font-bold">Purchase</h2>
           </div>
 
           <button
             type="button"
             onClick={() => setShowSupplierForm((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-300 px-2.5 text-xs font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
           >
             <Plus className="h-3.5 w-3.5" />
-            Quick Add Supplier
+            Supplier
           </button>
         </div>
 
         {showSupplierForm && (
-          <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
-            <div className="flex-1 min-w-[180px]">
-              <label className="text-xs font-semibold">Supplier Name *</label>
+          <div className="mt-3 flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-end dark:border-emerald-900/50 dark:bg-emerald-950/30">
+            <div className="min-w-0 flex-1">
+              <label className="text-[11px] font-semibold">Supplier *</label>
               <input
                 value={supName}
                 onChange={(e) => setSupName(e.target.value)}
-                placeholder="e.g. Mingalar Market Wholesale"
-                className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                placeholder="Wholesale name"
+                className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
               />
             </div>
-            <div className="w-44">
-              <label className="text-xs font-semibold">Phone</label>
+            <div className="w-full sm:w-40">
+              <label className="text-[11px] font-semibold">Phone</label>
               <input
                 value={supPhone}
                 onChange={(e) => setSupPhone(e.target.value)}
                 placeholder="09..."
-                className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
               />
             </div>
             <button
@@ -256,24 +249,22 @@ export function PurchaseReceivePage() {
                 if (supName.trim()) createSupplierMutation.mutate();
               }}
               disabled={createSupplierMutation.isPending}
-              className="rounded-lg bg-[#047857] px-4 py-2 text-xs font-bold text-white"
+              className="h-9 rounded-lg bg-[#047857] px-4 text-xs font-bold text-white"
             >
-              Save Supplier
+              Save
             </button>
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-3">
           <div>
-            <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-              Supplier
-            </label>
+            <label className="text-[11px] font-semibold text-zinc-500">Supplier</label>
             <select
               value={supplierId}
               onChange={(e) => setSupplierId(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
             >
-              <option value="">Walk-in / Market Cash Purchase</option>
+              <option value="">Market Cash</option>
               {(suppliersQuery.data ?? []).map((sup) => (
                 <option key={sup.id} value={sup.id}>
                   {sup.name}
@@ -283,14 +274,12 @@ export function PurchaseReceivePage() {
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-              Invoice / Receipt No.
-            </label>
+            <label className="text-[11px] font-semibold text-zinc-500">Invoice</label>
             <input
               value={invoiceNo}
               onChange={(e) => setInvoiceNo(e.target.value)}
-              placeholder="e.g. INV-2026-0142"
-              className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              placeholder="INV-001"
+              className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
             />
           </div>
 
@@ -302,26 +291,23 @@ export function PurchaseReceivePage() {
                 onChange={(e) => setReceiveImmediately(e.target.checked)}
                 className="h-4 w-4 rounded accent-[#047857]"
               />
-              Receive into branch stock immediately (updates WAC)
+              Receive now
             </label>
           </div>
         </div>
 
-        {/* Line Items */}
-        <div className="mt-5 space-y-2.5">
+        <div className="mt-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">
-              Purchase Line Items
-            </p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">Items</p>
             <button
               type="button"
               onClick={() =>
                 setLines((prev) => [...prev, makeEmptyLine(ingredients[0]?.id ?? "")])
               }
-              className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-300 px-2.5 text-xs font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Row
+              Row
             </button>
           </div>
 
@@ -338,11 +324,9 @@ export function PurchaseReceivePage() {
                 key={line.key}
                 className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/40"
               >
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12 md:items-end">
-                  <div className="md:col-span-4">
-                    <label className="text-[11px] font-semibold text-zinc-500">
-                      Ingredient
-                    </label>
+                <div className="grid grid-cols-2 gap-2 md:grid-cols-12 md:items-end">
+                  <div className="col-span-2 md:col-span-4">
+                    <label className="text-[11px] font-semibold text-zinc-500">Item</label>
                     <select
                       required
                       value={line.ingredientId}
@@ -352,9 +336,9 @@ export function PurchaseReceivePage() {
                           unitKey: "BASE",
                         })
                       }
-                      className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                      className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                     >
-                      <option value="">Select ingredient...</option>
+                      <option value="">Select...</option>
                       {ingredients.map((item) => (
                         <option key={item.id} value={item.id}>
                           {item.name} ({item.base_unit})
@@ -363,31 +347,27 @@ export function PurchaseReceivePage() {
                     </select>
                   </div>
 
-                  <div className="md:col-span-3">
-                    <label className="text-[11px] font-semibold text-zinc-500">
-                      Purchase Unit
-                    </label>
+                  <div className="col-span-2 md:col-span-3">
+                    <label className="text-[11px] font-semibold text-zinc-500">Unit</label>
                     <select
                       value={line.unitKey}
                       onChange={(e) => updateLine(line.key, { unitKey: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                      className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                     >
                       <option value="BASE">
-                        Base ({ing?.base_unit ?? "unit"}) x1
+                        {ing?.base_unit ?? "base"} x1
                       </option>
                       {(ing?.uoms ?? []).map((u) => (
                         <option key={u.id} value={u.id}>
                           {u.unit_name} (x{toAmount(u.to_base_factor)})
                         </option>
                       ))}
-                      <option value="CUSTOM">Custom Unit Factor...</option>
+                      <option value="CUSTOM">Custom...</option>
                     </select>
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="text-[11px] font-semibold text-zinc-500">
-                      Qty
-                    </label>
+                    <label className="text-[11px] font-semibold text-zinc-500">Qty</label>
                     <input
                       required
                       type="number"
@@ -395,14 +375,12 @@ export function PurchaseReceivePage() {
                       min="0.0001"
                       value={line.inputQty}
                       onChange={(e) => updateLine(line.key, { inputQty: e.target.value })}
-                      className="font-mono-num mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                      className="font-mono-num mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                     />
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="text-[11px] font-semibold text-zinc-500">
-                      Line Total (MMK)
-                    </label>
+                    <label className="text-[11px] font-semibold text-zinc-500">Cost</label>
                     <input
                       required
                       type="number"
@@ -412,11 +390,11 @@ export function PurchaseReceivePage() {
                       onChange={(e) =>
                         updateLine(line.key, { lineTotalCost: e.target.value })
                       }
-                      className="font-mono-num mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                      className="font-mono-num mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                     />
                   </div>
 
-                  <div className="flex justify-end md:col-span-1">
+                  <div className="col-span-2 flex justify-end md:col-span-1">
                     <button
                       type="button"
                       disabled={lines.length === 1}
@@ -437,8 +415,8 @@ export function PurchaseReceivePage() {
                       onChange={(e) =>
                         updateLine(line.key, { customUnitName: e.target.value })
                       }
-                      placeholder="Custom unit label (e.g. 5L Tin)"
-                      className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                      placeholder="Unit label"
+                      className="h-8 rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                     />
                     <input
                       type="number"
@@ -448,23 +426,23 @@ export function PurchaseReceivePage() {
                       onChange={(e) =>
                         updateLine(line.key, { customFactor: e.target.value })
                       }
-                      placeholder={`Factor to ${ing?.base_unit ?? "base"}`}
-                      className="font-mono-num rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                      placeholder={`to ${ing?.base_unit ?? "base"}`}
+                      className="font-mono-num h-8 rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                     />
                   </div>
                 )}
 
                 {ing && (
-                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-zinc-600 dark:text-zinc-300">
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-zinc-500">
                     <span>
-                      Base Qty Added:{" "}
+                      Base:{" "}
                       <strong className="font-mono-num text-[#047857] dark:text-emerald-400">
                         {baseQty.toLocaleString("en-US", { maximumFractionDigits: 2 })}{" "}
                         {baseUnit}
                       </strong>
                     </span>
                     <span>
-                      Purchase Rate:{" "}
+                      Rate:{" "}
                       <strong className="font-mono-num">
                         {unitCostPerBase.toLocaleString("en-US", {
                           maximumFractionDigits: 2,
@@ -479,79 +457,120 @@ export function PurchaseReceivePage() {
           })}
         </div>
 
-        <div className="mt-5 flex flex-col items-stretch justify-between gap-3 border-t border-zinc-200 pt-4 sm:flex-row sm:items-center dark:border-zinc-800">
+        <div className="mt-4 flex flex-col items-stretch justify-between gap-3 border-t border-zinc-200 pt-3 sm:flex-row sm:items-center dark:border-zinc-800">
           <div>
-            <p className="text-xs text-zinc-500">Purchase Order Total</p>
-            <p className="font-mono-num text-xl font-bold text-[#047857] dark:text-emerald-400">
+            <p className="text-[11px] text-zinc-500">Total</p>
+            <p className="font-mono-num text-lg font-bold text-[#047857] dark:text-emerald-400">
               {formatMMK(draftTotal)}
             </p>
           </div>
           <button
             type="submit"
             disabled={createPurchaseMutation.isPending}
-            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#047857] px-5 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60"
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#047857] px-5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
           >
             <PackagePlus className="h-4 w-4" />
-            {createPurchaseMutation.isPending
-              ? "Recording..."
-              : receiveImmediately
-                ? "Confirm & Receive Stock"
-                : "Save as Draft PO"}
+            {receiveImmediately ? "Receive" : "Save Draft"}
           </button>
         </div>
       </form>
 
-      {/* Recent Purchase Orders Table */}
-      <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#161A1E]">
-        <div className="border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
-          <h3 className="text-sm font-bold">Recent Branch Purchase Orders</h3>
+      <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]">
+        <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-zinc-500">
+          Recent POs
+        </h3>
+
+        {/* Mobile PO Cards */}
+        <div className="space-y-2 md:hidden">
+          {purchasesQuery.isLoading ? (
+            <p className="py-6 text-center text-xs text-zinc-500">Loading...</p>
+          ) : (purchasesQuery.data?.length ?? 0) === 0 ? (
+            <p className="py-6 text-center text-xs text-zinc-400">None</p>
+          ) : (
+            purchasesQuery.data!.map((po) => (
+              <div
+                key={po.id}
+                className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold">{po.invoice_no || po.id.slice(0, 8)}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      po.status === "RECEIVED"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {po.status}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-zinc-500">
+                  {po.supplier_name || "Cash"} · {formatYangonDateTime(po.created_at)}
+                </p>
+                <div className="mt-2 flex items-center justify-between gap-2 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+                  <span className="font-mono-num font-bold">{formatMMK(po.total_amount)}</span>
+                  {po.status === "DRAFT" && (
+                    <button
+                      type="button"
+                      onClick={() => receivePoMutation.mutate(po.id)}
+                      disabled={receivePoMutation.isPending}
+                      className="rounded-lg bg-[#047857] px-2.5 py-1 text-[11px] font-bold text-white"
+                    >
+                      Receive
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-zinc-200 bg-zinc-50/70 text-xs font-semibold uppercase text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/40">
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800">
               <tr>
-                <th className="px-4 py-3">Date / Invoice</th>
-                <th className="px-4 py-3">Supplier</th>
-                <th className="px-4 py-3">Items</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Total Cost</th>
-                <th className="px-4 py-3 text-right">Action</th>
+                <th className="py-2 pr-3">Invoice</th>
+                <th className="py-2 pr-3">Supplier</th>
+                <th className="py-2 pr-3">Items</th>
+                <th className="py-2 pr-3">Status</th>
+                <th className="py-2 pr-3 text-right">Total</th>
+                <th className="py-2 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
               {purchasesQuery.isLoading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-zinc-500">
-                    Loading purchase history...
+                  <td colSpan={6} className="py-6 text-center text-zinc-500">
+                    Loading...
                   </td>
                 </tr>
               ) : (purchasesQuery.data?.length ?? 0) === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-zinc-500">
-                    No purchase orders recorded for this branch yet.
+                  <td colSpan={6} className="py-6 text-center text-zinc-500">
+                    None
                   </td>
                 </tr>
               ) : (
                 purchasesQuery.data!.map((po) => (
                   <tr key={po.id} className="hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40">
-                    <td className="px-4 py-3 text-xs">
+                    <td className="py-2.5 pr-3">
                       <p className="font-bold">{po.invoice_no || po.id.slice(0, 8)}</p>
-                      <p className="text-zinc-500">{formatYangonDateTime(po.created_at)}</p>
+                      <p className="text-[11px] text-zinc-500">
+                        {formatYangonDateTime(po.created_at)}
+                      </p>
                     </td>
-                    <td className="px-4 py-3 text-xs font-medium">
-                      {po.supplier_name || "Market Cash"}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-300">
+                    <td className="py-2.5 pr-3">{po.supplier_name || "Cash"}</td>
+                    <td className="py-2.5 pr-3 text-zinc-600 dark:text-zinc-300">
                       {po.items.map((item) => (
                         <div key={item.id}>
-                          {item.ingredient_name}: {toAmount(item.input_qty)}{" "}
-                          {item.input_unit_name} ({toAmount(item.base_qty)} {item.base_unit})
+                          {item.ingredient_name}: {toAmount(item.input_qty)} {item.input_unit_name}
                         </div>
                       ))}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="py-2.5 pr-3">
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           po.status === "RECEIVED"
                             ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
                             : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
@@ -560,18 +579,18 @@ export function PurchaseReceivePage() {
                         {po.status}
                       </span>
                     </td>
-                    <td className="font-mono-num px-4 py-3 text-right font-bold">
+                    <td className="font-mono-num py-2.5 pr-3 text-right font-bold">
                       {formatMMK(po.total_amount)}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="py-2.5 text-right">
                       {po.status === "DRAFT" && (
                         <button
                           type="button"
                           onClick={() => receivePoMutation.mutate(po.id)}
                           disabled={receivePoMutation.isPending}
-                          className="rounded-lg bg-[#047857] px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+                          className="rounded-lg bg-[#047857] px-2.5 py-1 text-xs font-bold text-white"
                         >
-                          Receive Stock
+                          Receive
                         </button>
                       )}
                     </td>

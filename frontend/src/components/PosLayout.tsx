@@ -12,6 +12,7 @@ import {
   Grid2X2,
   KeyRound,
   LogOut,
+  Menu,
   Moon,
   Printer,
   RefreshCw,
@@ -55,6 +56,13 @@ const SCREEN_TO_PATH: Record<AppScreen, string> = {
   printers: "/printers",
 };
 
+interface NavItem {
+  id: AppScreen;
+  label: string;
+  icon: typeof Grid2X2;
+  badge?: number;
+}
+
 export function PosLayout() {
   const user = usePosStore((s) => s.user)!;
   const tenantName = usePosStore((s) => s.tenantName);
@@ -74,6 +82,7 @@ export function PosLayout() {
   const openConflictCount = useSyncStore((s) => s.openConflictCount);
 
   const [showSyncDrawer, setShowSyncDrawer] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [showSwitchPinModal, setShowSwitchPinModal] = useState(false);
   const [switchPin, setSwitchPin] = useState("");
   const [switchError, setSwitchError] = useState<string | null>(null);
@@ -111,7 +120,6 @@ export function PosLayout() {
     user.role === "OWNER" || user.role === "MANAGER" || user.role === "CASHIER";
   const isMultiBranch = user.branch_id === null;
 
-  // Sync browser path (/kds, /printers, /inventory, /pnl, /) cleanly
   useEffect(() => {
     const path = window.location.pathname;
     if (path === "/kds" && canViewKds) {
@@ -129,13 +137,13 @@ export function PosLayout() {
 
   const navigateScreen = (screen: AppScreen) => {
     setActiveScreen(screen);
+    setShowMobileMenu(false);
     const targetPath = SCREEN_TO_PATH[screen] || "/";
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, "", targetPath);
     }
   };
 
-  // Waiter ready notifications + Capacitor Haptics when READY or ticket bumped arrives
   useEffect(() => {
     if (user.role === "KITCHEN") return;
     const handler = (evt: Event) => {
@@ -158,12 +166,12 @@ export function PosLayout() {
       let detail = "";
       if (msg.event === "order_item.status_changed" && msg.data?.status === "READY") {
         const tables = msg.data.table_names?.join(" + ") || "Table";
-        title = `Ready for ${tables}`;
-        detail = `${msg.data.quantity || 1}x ${msg.data.item_name || "Item"} (${msg.data.order_number || ""})`;
+        title = `Ready: ${tables}`;
+        detail = `${msg.data.quantity || 1}x ${msg.data.item_name || "Item"}`;
       } else if (msg.event === "kds.ticket_bumped") {
         const tables = msg.data?.table_names?.join(" + ") || "Table";
-        title = `Order Ready: ${tables}`;
-        detail = `${msg.data?.order_number || ""} (${msg.data?.station || "KITCHEN"}) ready for pickup`;
+        title = `Ready: ${tables}`;
+        detail = `${msg.data?.order_number || ""} (${msg.data?.station || "KITCHEN"})`;
       }
 
       if (title) {
@@ -179,153 +187,80 @@ export function PosLayout() {
     return () => window.removeEventListener("pos:ws-event", handler);
   }, [user.role, addWaiterAlert]);
 
+  const navItems: NavItem[] = [];
+  if (canViewPosFloor) navItems.push({ id: "tables", label: "Tables", icon: Grid2X2 });
+  if (canViewKds) navItems.push({ id: "kds", label: "KDS", icon: ChefHat });
+  if (canViewPosFloor) navItems.push({ id: "shifts", label: "Shifts", icon: Calculator });
+  if (canViewPrinters) navItems.push({ id: "printers", label: "Print", icon: Printer });
+  if (canManage) {
+    navItems.push({ id: "inventory", label: "Stock", icon: Boxes });
+    navItems.push({ id: "pnl", label: "P&L", icon: BarChart3 });
+    navItems.push({ id: "conflicts", label: "Sync", icon: ShieldAlert, badge: openConflictCount });
+    navItems.push({ id: "admin", label: "Admin", icon: Settings });
+  }
+
+  const isNavActive = (id: AppScreen) =>
+    id === "tables" ? activeScreen === "tables" || activeScreen === "order" : activeScreen === id;
+
+  // Mobile bottom bar shows up to 4 primary items; overflow items move into More sheet
+  const hasOverflowNav = navItems.length > 4;
+  const mobilePrimaryItems = hasOverflowNav ? navItems.slice(0, 4) : navItems;
+  const mobileOverflowItems = hasOverflowNav ? navItems.slice(4) : [];
+  const overflowIsActive = mobileOverflowItems.some((item) => isNavActive(item.id));
+
   return (
-    <div className="min-h-[100dvh] bg-[#F6F6F3] text-[#141619] dark:bg-[#0E1114] dark:text-[#F1F3F5]">
+    <div className="min-h-[100dvh] overflow-x-clip bg-[#F6F6F3] text-[#141619] dark:bg-[#0E1114] dark:text-[#F1F3F5]">
       <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur-sm dark:border-zinc-800 dark:bg-[#161A1E]/95">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#047857] text-white">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#047857] text-white">
               <UtensilsCrossed className="h-4 w-4" />
             </div>
-            <div className="hidden sm:block">
-              <p className="text-sm font-bold leading-tight">{tenantName || "RestaurantOS"}</p>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                {user.full_name} ({user.role})
+            <div className="hidden min-w-0 sm:block">
+              <p className="truncate text-sm font-bold leading-tight">{tenantName || "RestaurantOS"}</p>
+              <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                {user.full_name} · {user.role}
               </p>
             </div>
           </div>
 
-          <nav className="flex items-center gap-1">
-            {canViewPosFloor && (
-              <button
-                type="button"
-                onClick={() => navigateScreen("tables")}
-                className={`flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:px-3 ${
-                  activeScreen === "tables" || activeScreen === "order"
-                    ? "bg-[#047857] text-white"
-                    : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                }`}
-              >
-                <Grid2X2 className="h-4 w-4" />
-                <span className="hidden md:inline">Floor Map</span>
-              </button>
-            )}
-
-            {canViewKds && (
-              <button
-                type="button"
-                onClick={() => navigateScreen("kds")}
-                className={`flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:px-3 ${
-                  activeScreen === "kds"
-                    ? "bg-[#047857] text-white"
-                    : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                }`}
-              >
-                <ChefHat className="h-4 w-4" />
-                <span className="hidden md:inline">KDS</span>
-              </button>
-            )}
-
-            {canViewPosFloor && (
-              <button
-                type="button"
-                onClick={() => navigateScreen("shifts")}
-                className={`flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:px-3 ${
-                  activeScreen === "shifts"
-                    ? "bg-[#047857] text-white"
-                    : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                }`}
-              >
-                <Calculator className="h-4 w-4" />
-                <span className="hidden md:inline">Shifts</span>
-              </button>
-            )}
-
-            {canViewPrinters && (
-              <button
-                type="button"
-                onClick={() => navigateScreen("printers")}
-                className={`flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:px-3 ${
-                  activeScreen === "printers"
-                    ? "bg-[#047857] text-white"
-                    : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                }`}
-              >
-                <Printer className="h-4 w-4" />
-                <span className="hidden md:inline">Printers</span>
-              </button>
-            )}
-
-            {canManage && (
-              <>
+          {/* Desktop Navigation */}
+          <nav className="no-scrollbar hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto md:flex">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = isNavActive(item.id);
+              return (
                 <button
+                  key={item.id}
                   type="button"
-                  onClick={() => navigateScreen("inventory")}
-                  className={`flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:px-3 ${
-                    activeScreen === "inventory"
+                  onClick={() => navigateScreen(item.id)}
+                  className={`flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
+                    active
                       ? "bg-[#047857] text-white"
                       : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   }`}
                 >
-                  <Boxes className="h-4 w-4" />
-                  <span className="hidden md:inline">Inventory</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigateScreen("pnl")}
-                  className={`flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:px-3 ${
-                    activeScreen === "pnl"
-                      ? "bg-[#047857] text-white"
-                      : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                  }`}
-                >
-                  <BarChart3 className="h-4 w-4" />
-                  <span className="hidden md:inline">P&amp;L</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigateScreen("conflicts")}
-                  className={`flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:px-3 ${
-                    activeScreen === "conflicts"
-                      ? "bg-[#047857] text-white"
-                      : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                  }`}
-                >
-                  <ShieldAlert className="h-4 w-4" />
-                  <span className="hidden md:inline">Sync</span>
-                  {openConflictCount > 0 && (
-                    <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                      {openConflictCount}
+                  <Icon className="h-4 w-4" />
+                  <span>{item.label}</span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="font-mono-num rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                      {item.badge}
                     </span>
                   )}
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigateScreen("admin")}
-                  className={`flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:px-3 ${
-                    activeScreen === "admin"
-                      ? "bg-[#047857] text-white"
-                      : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                  }`}
-                >
-                  <Settings className="h-4 w-4" />
-                  <span className="hidden md:inline">Admin</span>
-                </button>
-              </>
-            )}
+              );
+            })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          {/* Compact Action Controls */}
+          <div className="flex min-w-0 shrink-0 items-center gap-1.5">
             {branchesQuery.data && branchesQuery.data.length > 0 && (
               <select
-                aria-label="Active branch"
+                aria-label="Branch"
                 disabled={!isMultiBranch}
                 value={activeBranchId ?? ""}
                 onChange={(e) => setActiveBranchId(e.target.value)}
-                className="min-h-[36px] max-w-[145px] rounded-lg border border-zinc-300 bg-white px-2 text-xs font-semibold disabled:opacity-80 dark:border-zinc-700 dark:bg-zinc-900"
+                className="h-8 max-w-[116px] min-w-0 truncate rounded-lg border border-zinc-300 bg-white px-2 text-xs font-semibold disabled:opacity-80 sm:max-w-[140px] dark:border-zinc-700 dark:bg-zinc-900"
               >
                 {branchesQuery.data.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -347,18 +282,19 @@ export function PosLayout() {
                 setSwitchError(null);
                 setShowSwitchPinModal(true);
               }}
-              title={`WebSocket: ${wsStatus} | Switch operator PIN`}
-              className="hidden h-9 items-center gap-1 rounded-lg border border-zinc-200 px-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 sm:flex dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              aria-label="Switch PIN"
+              title={`WS: ${wsStatus} | Switch PIN`}
+              className="flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border border-zinc-200 px-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               <KeyRound className="h-3.5 w-3.5 text-[#047857]" />
-              <span>PIN</span>
+              <span className="hidden lg:inline">PIN</span>
             </button>
 
             <button
               type="button"
               onClick={() => setDarkMode(!darkMode)}
-              aria-label="Toggle theme"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              aria-label="Theme"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -367,7 +303,7 @@ export function PosLayout() {
               type="button"
               onClick={logout}
               aria-label="Sign out"
-              className="flex h-9 items-center gap-1 rounded-lg border border-zinc-200 px-2.5 text-xs font-semibold text-zinc-700 hover:bg-rose-50 hover:text-rose-700 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-rose-950/40"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-rose-50 hover:text-rose-700 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-rose-950/40"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -375,7 +311,7 @@ export function PosLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-5">
+      <main className="mx-auto max-w-7xl px-3 pt-3 pb-24 sm:px-4 sm:py-5 md:pb-8">
         {activeScreen === "tables" && canViewPosFloor && <TableMapScreen />}
         {activeScreen === "order" && canViewPosFloor && <OrderEntryScreen />}
         {activeScreen === "shifts" && canViewPosFloor && <ShiftSummaryScreen />}
@@ -387,23 +323,122 @@ export function PosLayout() {
         {activeScreen === "admin" && canManage && <OwnerAdminScreen />}
       </main>
 
+      {/* Mobile Bottom Tab Bar */}
+      {navItems.length > 1 && (
+        <nav
+          aria-label="Mobile navigation"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden dark:border-zinc-800 dark:bg-[#161A1E]/95"
+        >
+          <div className="flex h-14 items-stretch justify-around px-1">
+            {mobilePrimaryItems.map((item) => {
+              const Icon = item.icon;
+              const active = isNavActive(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigateScreen(item.id)}
+                  className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition ${
+                    active ? "text-[#047857] dark:text-emerald-400" : "text-zinc-500 dark:text-zinc-400"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{item.label}</span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="font-mono-num absolute top-1.5 right-3 rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            {hasOverflowNav && (
+              <button
+                type="button"
+                onClick={() => setShowMobileMenu(true)}
+                className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition ${
+                  overflowIsActive ? "text-[#047857] dark:text-emerald-400" : "text-zinc-500 dark:text-zinc-400"
+                }`}
+              >
+                <Menu className="h-4 w-4" />
+                <span>More</span>
+                {openConflictCount > 0 && mobileOverflowItems.some((i) => i.id === "conflicts") && (
+                  <span className="font-mono-num absolute top-1.5 right-3 rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">
+                    {openConflictCount}
+                  </span>
+                )}
+              </button>
+            )}
+          </div>
+        </nav>
+      )}
+
+      {/* Mobile Overflow Navigation Sheet */}
+      {showMobileMenu && hasOverflowNav && (
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-black/50 md:hidden"
+          onClick={() => setShowMobileMenu(false)}
+        >
+          <div
+            className="w-full rounded-t-2xl border-t border-zinc-200 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] dark:border-zinc-800 dark:bg-[#161A1E]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Menu</p>
+              <button type="button" onClick={() => setShowMobileMenu(false)} className="p-1">
+                <X className="h-4 w-4 text-zinc-400" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {mobileOverflowItems.map((item) => {
+                const Icon = item.icon;
+                const active = isNavActive(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigateScreen(item.id)}
+                    className={`flex min-h-[44px] items-center justify-between rounded-xl border px-3 text-xs font-semibold ${
+                      active
+                        ? "border-[#047857] bg-[#047857] text-white"
+                        : "border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Icon className="h-4 w-4" />
+                      {item.label}
+                    </span>
+                    {item.badge !== undefined && item.badge > 0 && (
+                      <span className="font-mono-num rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       <SyncQueueDrawer open={showSyncDrawer} onClose={() => setShowSyncDrawer(false)} />
 
       {showSwitchPinModal && activeBranchId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#161A1E]">
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
-              <h3 className="text-base font-bold">Quick Switch Operator (4-Digit PIN)</h3>
+          <div className="w-full max-w-xs rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-800 dark:bg-[#161A1E]">
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
+              <h3 className="text-sm font-bold">Switch PIN</h3>
               <button type="button" onClick={() => setShowSwitchPinModal(false)}>
                 <X className="h-4 w-4 text-zinc-400" />
               </button>
             </div>
             <form
-              className="mt-4 space-y-3"
+              className="mt-3 space-y-3"
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!/^\d{4}$/.test(switchPin)) {
-                  setSwitchError("Enter 4-digit numeric PIN");
+                  setSwitchError("4-digit PIN required");
                   return;
                 }
                 setSwitchingPin(true);
@@ -428,12 +463,12 @@ export function PosLayout() {
                       return;
                     } catch (offErr) {
                       setSwitchError(
-                        offErr instanceof Error ? offErr.message : "Offline PIN mismatch",
+                        offErr instanceof Error ? offErr.message : "PIN mismatch",
                       );
                       return;
                     }
                   }
-                  setSwitchError(err instanceof ApiError ? err.message : "PIN switch failed");
+                  setSwitchError(err instanceof ApiError ? err.message : "Switch failed");
                 } finally {
                   setSwitchingPin(false);
                 }
@@ -450,7 +485,7 @@ export function PosLayout() {
                 maxLength={4}
                 value={switchPin}
                 onChange={(e) => setSwitchPin(e.target.value.replace(/\D/g, ""))}
-                placeholder="Enter 4-digit PIN (e.g. 1111 or 2222)"
+                placeholder="4-digit PIN"
                 className="font-mono-num w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-center text-lg tracking-widest dark:border-zinc-700 dark:bg-zinc-900"
               />
               <button
@@ -458,28 +493,27 @@ export function PosLayout() {
                 disabled={switchingPin || switchPin.length !== 4}
                 className="w-full rounded-xl bg-[#047857] py-2.5 text-xs font-bold text-white disabled:opacity-50"
               >
-                {switchingPin ? "Switching..." : "Switch Operator"}
+                {switchingPin ? "Switching..." : "Switch"}
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* Non-blocking Waiter Ready Alerts + Print Retry Toasts */}
       {(waiterAlerts.length > 0 || printAlerts.length > 0) && (
-        <div className="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0">
+        <div className="fixed right-3 bottom-16 left-3 z-50 flex flex-col gap-2 sm:left-auto sm:w-full sm:max-w-sm md:bottom-4">
           {waiterAlerts.map((alert) => (
             <div
               key={alert.id}
-              className="flex items-start justify-between gap-3 rounded-xl border-2 border-[#047857] bg-white p-3.5 shadow-xl dark:bg-[#161A1E]"
+              className="flex items-start justify-between gap-2.5 rounded-xl border-2 border-[#047857] bg-white p-3 shadow-xl dark:bg-[#161A1E]"
             >
-              <div className="flex items-start gap-2.5">
-                <BellRing className="mt-0.5 h-5 w-5 text-[#047857]" />
+              <div className="flex items-start gap-2">
+                <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-[#047857]" />
                 <div>
-                  <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
+                  <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
                     {alert.title}
                   </p>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400">{alert.detail}</p>
+                  <p className="text-[11px] text-zinc-600 dark:text-zinc-400">{alert.detail}</p>
                 </div>
               </div>
               <button
@@ -501,7 +535,7 @@ export function PosLayout() {
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                 <div>
                   <p className="font-bold">
-                    {alert.jobType} Print Failed ({alert.printerName})
+                    {alert.jobType} failed · {alert.printerName}
                   </p>
                   <p className="mt-0.5 opacity-85">{alert.message}</p>
                   {alert.retryPayload && (
@@ -514,7 +548,7 @@ export function PosLayout() {
                       className="mt-1.5 inline-flex items-center gap-1 rounded bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white"
                     >
                       <RefreshCw className="h-3 w-3" />
-                      Retry Print
+                      Retry
                     </button>
                   )}
                 </div>

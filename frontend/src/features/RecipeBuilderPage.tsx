@@ -95,7 +95,7 @@ export function RecipeBuilderPage() {
 
   const saveMutation = useMutation({
     mutationFn: () => {
-      if (!selectedTarget) throw new Error("No target selected");
+      if (!selectedTarget) throw new Error("No target");
       const items = draftLines.map((l) => ({
         ingredient_id: l.ingredientId,
         qty_base: toAmount(l.qtyBase).toFixed(4),
@@ -108,11 +108,11 @@ export function RecipeBuilderPage() {
     },
     onSuccess: async (res) => {
       setError(null);
-      setSavedNotice(`Saved recipe for "${res.target_name}" (${res.food_cost_pct}% food cost)`);
+      setSavedNotice(`Saved "${res.target_name}" (${res.food_cost_pct}%)`);
       await queryClient.invalidateQueries({ queryKey: ["recipes"] });
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Failed to save recipe");
+      setError(err instanceof ApiError ? err.message : "Save failed");
     },
   });
 
@@ -134,12 +134,12 @@ export function RecipeBuilderPage() {
     e.preventDefault();
     setSavedNotice(null);
     if (draftLines.some((l) => !l.ingredientId || toAmount(l.qtyBase) <= 0)) {
-      setError("Each ingredient row requires a valid ingredient and qty > 0.");
+      setError("Pick ingredient & qty > 0");
       return;
     }
     const ids = draftLines.map((l) => l.ingredientId);
     if (new Set(ids).size !== ids.length) {
-      setError("Combine duplicate ingredients into one line before saving.");
+      setError("Duplicate ingredients");
       return;
     }
     saveMutation.mutate();
@@ -150,7 +150,7 @@ export function RecipeBuilderPage() {
   return (
     <div className="space-y-4">
       {error && (
-        <div className="flex items-center justify-between rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
+        <div className="flex items-center justify-between rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
           <span>{error}</span>
           <button type="button" onClick={() => setError(null)}>
             <X className="h-4 w-4" />
@@ -159,7 +159,7 @@ export function RecipeBuilderPage() {
       )}
 
       {savedNotice && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-[#047857]" />
             <span>{savedNotice}</span>
@@ -170,22 +170,22 @@ export function RecipeBuilderPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Target List */}
-        <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E] lg:col-span-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Dish Selector */}
+        <div className="rounded-xl border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-[#161A1E] lg:col-span-5">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search dishes or modifier options..."
-              className="w-full rounded-lg border border-zinc-300 bg-white py-2 pl-9 pr-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              placeholder="Search dishes..."
+              className="h-9 w-full rounded-lg border border-zinc-300 bg-white pr-3 pl-9 text-xs dark:border-zinc-700 dark:bg-zinc-900"
             />
           </div>
 
-          <div className="mt-3 max-h-[540px] space-y-1.5 overflow-y-auto pr-1">
+          <div className="mt-2.5 max-h-60 space-y-1.5 overflow-y-auto pr-1 lg:max-h-[480px]">
             {recipesQuery.isLoading ? (
-              <p className="py-8 text-center text-sm text-zinc-500">Loading menu recipes...</p>
+              <p className="py-6 text-center text-xs text-zinc-500">Loading...</p>
             ) : (
               filteredTargets.map((t) => {
                 const key = `${t.target_type}:${t.target_id}`;
@@ -202,26 +202,23 @@ export function RecipeBuilderPage() {
                       setError(null);
                       setSelectedKey(key);
                     }}
-                    className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left transition ${
+                    className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition ${
                       active
                         ? "border-[#047857] bg-[#047857]/10 dark:bg-emerald-950/40"
                         : "border-zinc-200 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900"
                     }`}
                   >
                     <div className="min-w-0 pr-2">
-                      <p className="truncate text-sm font-semibold">{t.target_name}</p>
+                      <p className="truncate text-xs font-semibold sm:text-sm">{t.target_name}</p>
                       <p className="text-[11px] text-zinc-500">
-                        {t.target_type === "MODIFIER_OPTION" ? "Modifier Add-on" : "Dish"} |{" "}
-                        {t.items.length} ingredient{t.items.length === 1 ? "" : "s"} | Price{" "}
+                        {t.target_type === "MODIFIER_OPTION" ? "Addon" : "Dish"} · {t.items.length} ing ·{" "}
                         {formatMMK(t.selling_price)}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="font-mono-num text-xs font-bold">
-                        {formatMMK(t.total_cost)}
-                      </p>
+                      <p className="font-mono-num text-xs font-bold">{formatMMK(t.total_cost)}</p>
                       {t.items.length === 0 ? (
-                        <span className="text-[10px] text-zinc-400">No BOM</span>
+                        <span className="text-[10px] text-zinc-400">0 BOM</span>
                       ) : (
                         <span
                           className={`font-mono-num rounded px-1.5 py-0.5 text-[10px] font-bold ${
@@ -243,89 +240,74 @@ export function RecipeBuilderPage() {
           </div>
         </div>
 
-        {/* Recipe Editor */}
+        {/* BOM Editor */}
         <form
           onSubmit={handleSave}
-          className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161A1E] lg:col-span-7"
+          className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E] lg:col-span-7"
         >
           {!selectedTarget ? (
-            <p className="py-16 text-center text-sm text-zinc-500">
-              Select a dish or modifier option on the left to build its Recipe BOM.
-            </p>
+            <p className="py-10 text-center text-xs text-zinc-500">Select item</p>
           ) : (
             <>
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800">
-                <div className="flex items-center gap-2.5">
-                  <ChefHat className="h-5 w-5 text-[#047857]" />
-                  <div>
-                    <h2 className="text-base font-bold">{selectedTarget.target_name}</h2>
-                    <p className="text-xs text-zinc-500">
-                      Automatic ingredient deduction per unit sold on POS
-                    </p>
-                  </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+                <div className="flex min-w-0 items-center gap-2">
+                  <ChefHat className="h-4 w-4 shrink-0 text-[#047857]" />
+                  <h2 className="truncate text-sm font-bold sm:text-base">
+                    {selectedTarget.target_name}
+                  </h2>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleAddIngredient}
                   disabled={stocks.length === 0}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-300 px-2.5 text-xs font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Add Ingredient
+                  Add
                 </button>
               </div>
 
-              {/* Margin KPI Strip */}
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900">
-                  <p className="text-[11px] font-medium text-zinc-500">Selling Price</p>
-                  <p className="font-mono-num mt-0.5 text-base font-bold">
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                <div className="rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-900">
+                  <p className="text-[10px] font-medium text-zinc-500">Price</p>
+                  <p className="font-mono-num mt-0.5 text-xs font-bold sm:text-sm">
                     {formatMMK(liveSummary.sellingPrice)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900">
-                  <p className="text-[11px] font-medium text-zinc-500">Recipe COGS</p>
-                  <p className="font-mono-num mt-0.5 text-base font-bold text-[#047857] dark:text-emerald-400">
+                <div className="rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-900">
+                  <p className="text-[10px] font-medium text-zinc-500">COGS</p>
+                  <p className="font-mono-num mt-0.5 text-xs font-bold text-[#047857] sm:text-sm dark:text-emerald-400">
                     {formatMMK(liveSummary.totalCost)}
                   </p>
                 </div>
                 <div
-                  className={`rounded-xl p-3 ${
-                    highCostWarning
-                      ? "bg-rose-50 dark:bg-rose-950/50"
-                      : "bg-zinc-50 dark:bg-zinc-900"
+                  className={`rounded-lg p-2.5 ${
+                    highCostWarning ? "bg-rose-50 dark:bg-rose-950/50" : "bg-zinc-50 dark:bg-zinc-900"
                   }`}
                 >
-                  <p className="text-[11px] font-medium text-zinc-500">Food Cost %</p>
+                  <p className="text-[10px] font-medium text-zinc-500">Cost %</p>
                   <p
-                    className={`font-mono-num mt-0.5 text-base font-bold ${
-                      highCostWarning
-                        ? "text-rose-700 dark:text-rose-300"
-                        : "text-zinc-900 dark:text-zinc-100"
+                    className={`font-mono-num mt-0.5 text-xs font-bold sm:text-sm ${
+                      highCostWarning ? "text-rose-700 dark:text-rose-300" : ""
                     }`}
                   >
-                    {liveSummary.foodCostPct.toFixed(2)}%
+                    {liveSummary.foodCostPct.toFixed(1)}%
                   </p>
                 </div>
               </div>
 
               {highCostWarning && (
-                <div className="mt-3 flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200">
+                <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
-                  <span>
-                    Food Cost % exceeds 35% target margin ({liveSummary.foodCostPct.toFixed(1)}%).
-                    Consider reviewing portion size or menu pricing.
-                  </span>
+                  <span>Cost {liveSummary.foodCostPct.toFixed(1)}% &gt; 35%</span>
                 </div>
               )}
 
-              {/* BOM Lines */}
-              <div className="mt-4 space-y-2.5">
+              <div className="mt-3 space-y-2">
                 {draftLines.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-zinc-300 py-8 text-center text-xs text-zinc-500 dark:border-zinc-700">
-                    No ingredients linked yet. Orders for this item will record 0 COGS until a
-                    recipe is saved.
+                  <p className="rounded-xl border border-dashed border-zinc-300 py-6 text-center text-xs text-zinc-400 dark:border-zinc-700">
+                    No BOM lines
                   </p>
                 ) : (
                   draftLines.map((line) => {
@@ -339,13 +321,11 @@ export function RecipeBuilderPage() {
                     return (
                       <div
                         key={line.key}
-                        className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/40"
+                        className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/40"
                       >
-                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-end">
-                          <div className="sm:col-span-5">
-                            <label className="text-[11px] font-semibold text-zinc-500">
-                              Ingredient
-                            </label>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-12 sm:items-end">
+                          <div className="col-span-2 sm:col-span-5">
+                            <label className="text-[11px] font-semibold text-zinc-500">Item</label>
                             <select
                               value={line.ingredientId}
                               onChange={(e) =>
@@ -357,12 +337,11 @@ export function RecipeBuilderPage() {
                                   ),
                                 )
                               }
-                              className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                              className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                             >
                               {stocks.map((s) => (
                                 <option key={s.ingredient_id} value={s.ingredient_id}>
-                                  {s.ingredient_name} ({s.base_unit} @{" "}
-                                  {toAmount(s.avg_unit_cost).toFixed(2)} Ks)
+                                  {s.ingredient_name} ({s.base_unit})
                                 </option>
                               ))}
                             </select>
@@ -370,7 +349,7 @@ export function RecipeBuilderPage() {
 
                           <div className="sm:col-span-3">
                             <label className="text-[11px] font-semibold text-zinc-500">
-                              Net Qty ({stock?.base_unit ?? "base"})
+                              Qty ({stock?.base_unit ?? "base"})
                             </label>
                             <input
                               type="number"
@@ -380,19 +359,17 @@ export function RecipeBuilderPage() {
                               onChange={(e) =>
                                 setDraftLines((prev) =>
                                   prev.map((p) =>
-                                    p.key === line.key
-                                      ? { ...p, qtyBase: e.target.value }
-                                      : p,
+                                    p.key === line.key ? { ...p, qtyBase: e.target.value } : p,
                                   ),
                                 )
                               }
-                              className="font-mono-num mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                              className="font-mono-num mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                             />
                           </div>
 
                           <div className="sm:col-span-3">
                             <label className="text-[11px] font-semibold text-zinc-500">
-                              Yield Loss %
+                              Loss %
                             </label>
                             <input
                               type="number"
@@ -409,11 +386,11 @@ export function RecipeBuilderPage() {
                                   ),
                                 )
                               }
-                              className="font-mono-num mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                              className="font-mono-num mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                             />
                           </div>
 
-                          <div className="flex justify-end sm:col-span-1">
+                          <div className="col-span-2 flex justify-end sm:col-span-1">
                             <button
                               type="button"
                               onClick={() =>
@@ -429,19 +406,13 @@ export function RecipeBuilderPage() {
                         </div>
 
                         {stock && (
-                          <div className="mt-2 flex items-center justify-between text-xs text-zinc-500">
+                          <div className="mt-1.5 flex items-center justify-between text-[11px] text-zinc-500">
                             <span>
-                              Gross Deducted:{" "}
-                              <strong className="font-mono-num text-zinc-800 dark:text-zinc-200">
-                                {effQty.toFixed(2)} {stock.base_unit}
-                              </strong>
+                              {effQty.toFixed(2)} {stock.base_unit}
                             </span>
-                            <span>
-                              Line Cost:{" "}
-                              <strong className="font-mono-num text-[#047857] dark:text-emerald-400">
-                                {formatMMK(lineCost)}
-                              </strong>
-                            </span>
+                            <strong className="font-mono-num text-[#047857] dark:text-emerald-400">
+                              {formatMMK(lineCost)}
+                            </strong>
                           </div>
                         )}
                       </div>
@@ -450,14 +421,14 @@ export function RecipeBuilderPage() {
                 )}
               </div>
 
-              <div className="mt-5 flex justify-end border-t border-zinc-200 pt-4 dark:border-zinc-800">
+              <div className="mt-4 flex justify-end border-t border-zinc-200 pt-3 dark:border-zinc-800">
                 <button
                   type="submit"
                   disabled={saveMutation.isPending}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#047857] px-5 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#047857] px-5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
                 >
                   <Save className="h-4 w-4" />
-                  {saveMutation.isPending ? "Saving..." : "Save Recipe BOM"}
+                  Save BOM
                 </button>
               </div>
             </>

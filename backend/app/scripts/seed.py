@@ -34,6 +34,26 @@ from app.models.enums import (
 )
 from app.services.inventory_service import InventoryService, PurchaseLineInput
 
+SEEDED_MENU_IMAGE_MAP: dict[str, str] = {
+    "Mohinga": "/menu/mohinga.jpg",
+    "Shan Noodles": "/menu/shan-noodles.jpg",
+    "Tea Leaf Salad": "/menu/tea-leaf-salad.jpg",
+    "Coconut Chicken Noodles": "/menu/coconut-noodles.jpg",
+    "Myanmar Milk Tea": "/menu/milk-tea.jpg",
+    "Iced Yangon Latte": "/menu/iced-latte.jpg",
+    "Mandalay Cold Brew": "/menu/cold-brew.jpg",
+    "Fresh Lime Soda": "/menu/lime-soda.jpg",
+    "Crispy Samosa": "/menu/samosa.jpg",
+    "Kaya Toast": "/menu/kaya-toast.jpg",
+}
+
+
+def _resolve_seeded_image_url(item_name: str) -> str | None:
+    for prefix, path in SEEDED_MENU_IMAGE_MAP.items():
+        if prefix in item_name:
+            return path
+    return None
+
 
 async def _ensure_phase2_seed(session, tenant: Tenant, main_yangon: Branch) -> None:
     """Idempotently ensure demo kitchen staff and 2 demo thermal printers exist."""
@@ -435,6 +455,16 @@ async def seed_demo_data() -> None:
                         st_user.offline_pin_verifier = compute_offline_pin_verifier(
                             main_branch.id, demo_pins[st_user.email]
                         )
+                menu_rows = (
+                    await session.scalars(
+                        select(MenuItem).where(MenuItem.tenant_id == existing_tenant.id)
+                    )
+                ).all()
+                for mi in menu_rows:
+                    if mi.image_url is None:
+                        resolved_img = _resolve_seeded_image_url(mi.name)
+                        if resolved_img is not None:
+                            mi.image_url = resolved_img
                 await session.commit()
             print(f"Seed ensured for existing tenant '{existing_tenant.slug}'.")
             return
@@ -688,6 +718,7 @@ async def seed_demo_data() -> None:
                 name=name,
                 price=price,
                 description=description,
+                image_url=_resolve_seeded_image_url(name),
                 is_available=True,
             )
             session.add(item)

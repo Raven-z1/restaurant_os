@@ -36,9 +36,9 @@ const STATUS_BADGE_STYLES: Record<TableStatus, string> = {
 };
 
 const STATUS_LABELS: Record<TableStatus, string> = {
-  AVAILABLE: "Available",
-  OCCUPIED: "Occupied",
-  BILL_REQUESTED: "Bill Requested",
+  AVAILABLE: "Free",
+  OCCUPIED: "Busy",
+  BILL_REQUESTED: "Bill",
 };
 
 export function TableMapScreen() {
@@ -66,7 +66,7 @@ export function TableMapScreen() {
         .flatMap((z) => z.tables)
         .find((t) => t.id === tableId);
       if (!targetTable || !activeBranchId) {
-        throw new Error("Target table not found");
+        throw new Error("Table not found");
       }
       const res = await openSessionOfflineSafe({
         branchId: activeBranchId,
@@ -83,7 +83,7 @@ export function TableMapScreen() {
       openOrderScreen(session.id);
     },
     onError: (err) => {
-      setFeedbackError(err instanceof ApiError ? err.message : "Failed to open table");
+      setFeedbackError(err instanceof ApiError ? err.message : "Open failed");
     },
   });
 
@@ -97,7 +97,7 @@ export function TableMapScreen() {
       void queryClient.invalidateQueries({ queryKey: ["floor-zones"] });
     },
     onError: (err) => {
-      setFeedbackError(err instanceof ApiError ? err.message : "Transfer failed");
+      setFeedbackError(err instanceof ApiError ? err.message : "Move failed");
       setFirstPickedTable(null);
     },
   });
@@ -119,8 +119,8 @@ export function TableMapScreen() {
 
   if (!activeBranchId) {
     return (
-      <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-[#161A1E]">
-        <p className="text-base font-semibold">Select a branch in the header to view floor tables.</p>
+      <div className="rounded-xl border border-zinc-200 bg-white p-6 text-center text-sm font-semibold dark:border-zinc-800 dark:bg-[#161A1E]">
+        Select branch
       </div>
     );
   }
@@ -138,7 +138,7 @@ export function TableMapScreen() {
     if (actionMode === "transfer") {
       if (!firstPickedTable) {
         if (!table.active_session_id) {
-          setFeedbackError("Select an occupied table first to transfer from.");
+          setFeedbackError("Tap occupied table first");
           return;
         }
         setFirstPickedTable(table);
@@ -149,7 +149,7 @@ export function TableMapScreen() {
         return;
       }
       if (table.status !== "AVAILABLE" || table.active_session_id) {
-        setFeedbackError("Destination table must be available.");
+        setFeedbackError("Target must be free");
         return;
       }
       transferMutation.mutate({ fromId: firstPickedTable.id, toId: table.id });
@@ -159,7 +159,7 @@ export function TableMapScreen() {
     if (actionMode === "merge") {
       if (!firstPickedTable) {
         if (!table.active_session_id) {
-          setFeedbackError("Select an occupied target table first.");
+          setFeedbackError("Tap target table first");
           return;
         }
         setFirstPickedTable(table);
@@ -182,9 +182,9 @@ export function TableMapScreen() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E] lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-3 sm:space-y-4">
+      <div className="flex flex-col gap-2.5 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#161A1E] lg:flex-row lg:items-center lg:justify-between">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
           {zones.map((zone) => {
             const isActive = activeZone?.id === zone.id;
             return (
@@ -192,10 +192,10 @@ export function TableMapScreen() {
                 key={zone.id}
                 type="button"
                 onClick={() => setSelectedZoneId(zone.id)}
-                className={`min-h-[42px] rounded-lg px-4 text-sm font-semibold transition active:scale-[0.98] ${
+                className={`h-9 shrink-0 rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition active:scale-[0.98] ${
                   isActive
                     ? "bg-[#047857] text-white"
-                    : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                    : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"
                 }`}
               >
                 {zone.name} ({zone.tables.length})
@@ -204,65 +204,67 @@ export function TableMapScreen() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="mr-2 flex items-center gap-3 text-xs font-semibold">
-            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold">
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200">
               {availableCount} Free
             </span>
-            <span className="rounded-full bg-rose-100 px-2.5 py-1 text-rose-900 dark:bg-rose-900/40 dark:text-rose-200">
-              {occupiedCount} Seated
+            <span className="rounded-full bg-rose-100 px-2 py-0.5 text-rose-900 dark:bg-rose-900/40 dark:text-rose-200">
+              {occupiedCount} Busy
             </span>
-            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
               {billCount} Bill
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActionMode((m) => (m === "transfer" ? "normal" : "transfer"));
-              setFirstPickedTable(null);
-              setFeedbackError(null);
-            }}
-            className={`flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition active:scale-[0.98] ${
-              actionMode === "transfer"
-                ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-900"
-                : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-            }`}
-          >
-            <ArrowRightLeft className="h-3.5 w-3.5" />
-            Transfer
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setActionMode((m) => (m === "transfer" ? "normal" : "transfer"));
+                setFirstPickedTable(null);
+                setFeedbackError(null);
+              }}
+              className={`flex h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition active:scale-[0.98] ${
+                actionMode === "transfer"
+                  ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-900"
+                  : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              }`}
+            >
+              <ArrowRightLeft className="h-3.5 w-3.5" />
+              Move
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActionMode((m) => (m === "merge" ? "normal" : "merge"));
-              setFirstPickedTable(null);
-              setFeedbackError(null);
-            }}
-            className={`flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition active:scale-[0.98] ${
-              actionMode === "merge"
-                ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-900"
-                : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-            }`}
-          >
-            <GitMerge className="h-3.5 w-3.5" />
-            Merge
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActionMode((m) => (m === "merge" ? "normal" : "merge"));
+                setFirstPickedTable(null);
+                setFeedbackError(null);
+              }}
+              className={`flex h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition active:scale-[0.98] ${
+                actionMode === "merge"
+                  ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-900"
+                  : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              }`}
+            >
+              <GitMerge className="h-3.5 w-3.5" />
+              Merge
+            </button>
+          </div>
         </div>
       </div>
 
       {actionMode !== "normal" && (
-        <div className="flex items-center justify-between rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm font-medium dark:border-zinc-700 dark:bg-[#161A1E]">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-xs font-semibold dark:border-zinc-700 dark:bg-[#161A1E]">
           <span>
             {actionMode === "transfer"
               ? firstPickedTable
-                ? `Transferring from ${firstPickedTable.name}: tap an Available table.`
-                : "Transfer Mode: tap an Occupied table to move."
+                ? `Move ${firstPickedTable.name}: tap free table`
+                : "Move: tap busy table"
               : firstPickedTable
-                ? `Merging into ${firstPickedTable.name}: tap a second table to combine.`
-                : "Merge Mode: tap Target table first (keeps primary session)."}
+                ? `Merge into ${firstPickedTable.name}: tap table`
+                : "Merge: tap primary table"}
           </span>
           <button
             type="button"
@@ -270,7 +272,7 @@ export function TableMapScreen() {
               setActionMode("normal");
               setFirstPickedTable(null);
             }}
-            className="rounded-lg px-2.5 py-1 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="rounded-md px-2 py-1 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
             Cancel
           </button>
@@ -278,29 +280,26 @@ export function TableMapScreen() {
       )}
 
       {feedbackError && (
-        <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+        <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
           {feedbackError}
         </div>
       )}
 
       {zonesQuery.isLoading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className="h-36 animate-pulse rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161A1E]"
+              className="h-28 animate-pulse rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#161A1E]"
             />
           ))}
         </div>
       ) : !activeZone || activeZone.tables.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-10 text-center dark:border-zinc-700 dark:bg-[#161A1E]">
-          <p className="text-base font-semibold">No tables configured for this floor yet.</p>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Owners and managers can add floors and tables in Admin Settings.
-          </p>
+        <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm font-semibold text-zinc-500 dark:border-zinc-700 dark:bg-[#161A1E]">
+          No tables in zone
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {activeZone.tables.map((table) => {
             const isSelectedSource = firstPickedTable?.id === table.id;
             return (
@@ -308,22 +307,24 @@ export function TableMapScreen() {
                 key={table.id}
                 type="button"
                 onClick={() => handleTableClick(table)}
-                className={`flex min-h-[144px] flex-col justify-between rounded-xl border-2 p-4 text-left transition active:scale-[0.98] ${
+                className={`flex min-h-[112px] flex-col justify-between rounded-xl border-2 p-3 text-left transition active:scale-[0.98] sm:min-h-[132px] sm:p-4 ${
                   STATUS_CARD_STYLES[table.status]
                 } ${isSelectedSource ? "ring-4 ring-[#047857]/40" : ""}`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-lg font-bold tracking-tight">{table.name}</p>
-                    <p className="mt-0.5 flex items-center gap-1 text-xs opacity-75">
-                      <Users className="h-3.5 w-3.5" />
+                <div className="flex items-start justify-between gap-1.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-bold tracking-tight sm:text-lg">
+                      {table.name}
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1 text-[11px] opacity-75">
+                      <Users className="h-3 w-3 shrink-0" />
                       {table.session_summary
-                        ? `${table.session_summary.guest_count} / ${table.capacity} guests`
-                        : `${table.capacity} seats`}
+                        ? `${table.session_summary.guest_count}/${table.capacity}`
+                        : `${table.capacity}p`}
                     </p>
                   </div>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                       STATUS_BADGE_STYLES[table.status]
                     }`}
                   >
@@ -332,19 +333,19 @@ export function TableMapScreen() {
                 </div>
 
                 {table.session_summary ? (
-                  <div className="mt-4 flex items-end justify-between border-t border-black/10 pt-2.5 dark:border-white/10">
-                    <span className="flex items-center gap-1 text-xs font-medium opacity-80">
-                      <Clock className="h-3.5 w-3.5" />
+                  <div className="mt-3 flex items-end justify-between gap-1 border-t border-black/10 pt-2 dark:border-white/10">
+                    <span className="flex items-center gap-1 text-[11px] opacity-80">
+                      <Clock className="h-3 w-3 shrink-0" />
                       {formatYangonTime(table.session_summary.opened_at)}
                     </span>
-                    <span className="font-mono-num text-base font-bold">
+                    <span className="font-mono-num text-xs font-bold sm:text-sm">
                       {formatMMK(table.session_summary.running_total)}
                     </span>
                   </div>
                 ) : (
-                  <div className="mt-4 flex items-center justify-between border-t border-black/10 pt-2.5 text-xs font-semibold opacity-80 dark:border-white/10">
-                    <span>Tap to seat guests</span>
-                    <Plus className="h-4 w-4" />
+                  <div className="mt-3 flex items-center justify-between border-t border-black/10 pt-2 text-[11px] font-semibold opacity-75 dark:border-white/10">
+                    <span>Open</span>
+                    <Plus className="h-3.5 w-3.5" />
                   </div>
                 )}
               </button>
@@ -354,14 +355,12 @@ export function TableMapScreen() {
       )}
 
       {openingTable && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-800 dark:bg-[#161A1E]">
-            <div className="mb-4 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4">
+          <div className="w-full max-w-sm rounded-t-2xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-800 dark:bg-[#161A1E] sm:rounded-2xl sm:p-5">
+            <div className="mb-3 flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold">Open {openingTable.name}</h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Capacity: {openingTable.capacity} seats
-                </p>
+                <h2 className="text-base font-bold">Open {openingTable.name}</h2>
+                <p className="text-xs text-zinc-500">{openingTable.capacity} seats</p>
               </div>
               <button
                 type="button"
@@ -372,9 +371,9 @@ export function TableMapScreen() {
               </button>
             </div>
 
-            <div className="mb-5">
-              <label className="mb-2 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                Guest Count
+            <div className="mb-4">
+              <label className="mb-1.5 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                Guests
               </label>
               <div className="grid grid-cols-4 gap-2">
                 {[1, 2, 3, 4, 5, 6, 8, 10].map((num) => (
@@ -382,7 +381,7 @@ export function TableMapScreen() {
                     key={num}
                     type="button"
                     onClick={() => setGuestCount(num)}
-                    className={`font-mono-num min-h-[42px] rounded-lg border text-sm font-semibold transition ${
+                    className={`font-mono-num h-10 rounded-lg border text-sm font-semibold transition ${
                       guestCount === num
                         ? "border-[#047857] bg-[#047857] text-white"
                         : "border-zinc-300 bg-zinc-50 text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
@@ -403,9 +402,9 @@ export function TableMapScreen() {
                   guests: guestCount,
                 })
               }
-              className="min-h-[46px] w-full rounded-lg bg-[#047857] text-sm font-semibold text-white transition hover:bg-[#065F46] active:scale-[0.98] disabled:opacity-50"
+              className="h-11 w-full rounded-xl bg-[#047857] text-sm font-bold text-white transition hover:bg-[#065F46] active:scale-[0.98] disabled:opacity-50"
             >
-              {openSessionMutation.isPending ? "Opening..." : `Open Table (${guestCount} Guests)`}
+              {openSessionMutation.isPending ? "Opening..." : `Open (${guestCount}p)`}
             </button>
           </div>
         </div>
